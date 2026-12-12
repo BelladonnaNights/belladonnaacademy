@@ -687,11 +687,21 @@
       const btn = document.querySelector('[title="Add module or quiz"]');
       if (!menu) return;
       if (menu.style.display === "none") {
-        // Position near the + button
-        const rect = btn ? btn.getBoundingClientRect() : {left:0,bottom:0};
-        menu.style.left = rect.left + "px";
-        menu.style.top = (rect.bottom + 8) + "px";
+        // Move the menu to the page itself so the sidebar can't clip or cover it,
+        // then place it under the + button and keep it fully on screen.
+        if (menu.parentNode !== document.body) document.body.appendChild(menu);
+        const rect = btn ? btn.getBoundingClientRect() : {left:12,bottom:12};
+        menu.style.position = "fixed";
+        menu.style.zIndex = "550";
+        menu.style.maxHeight = (window.innerHeight - 24) + "px";
+        menu.style.overflowY = "auto";
         menu.style.display = "block";
+        const mw = menu.offsetWidth, mh = menu.offsetHeight;
+        let left = Math.min(rect.left, window.innerWidth - mw - 12);
+        let top = rect.bottom + 8;
+        if (top + mh > window.innerHeight - 12) top = Math.max(12, window.innerHeight - mh - 12);
+        menu.style.left = Math.max(12, left) + "px";
+        menu.style.top = top + "px";
         // Click outside to close
         setTimeout(()=>document.addEventListener("click", closeMenuOnOutside), 10);
       } else {
@@ -1264,7 +1274,7 @@
           const queSnap=await getDocs(getSubcollectionRef(mod.id,"questions"));
           await Promise.all([...vidSnap.docs,...queSnap.docs].map(d=>deleteDoc(d.ref)));
           await deleteDoc(getModuleDocRef(mod.id));
-        } catch(e){ showToast("Error deleting from database.","error"); return; }
+        } catch(e){ showToast("Error deleting. "+e.message,"error"); console.error(e); return; }
       }
       modulesData.splice(mi,1);
       renumberAllModules();
@@ -1317,7 +1327,7 @@
           const siSnap=await getDocs(collection(getSubmoduleDocRef(mod.id,sub.id),"images"));
           await Promise.all([...svSnap.docs,...siSnap.docs].map(d=>deleteDoc(d.ref)));
           await deleteDoc(getSubmoduleDocRef(mod.id,sub.id));
-        } catch(e){ showToast("Error deleting.","error"); return; }
+        } catch(e){ showToast("Error deleting. "+e.message,"error"); console.error(e); return; }
       }
       modulesData[mi].submodules.splice(si,1);
       if (activeView==="submodule" && activeModuleIdx===mi && activeSubmoduleIdx===si) {
