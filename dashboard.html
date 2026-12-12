@@ -3,47 +3,35 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Belladonna Host Academy — Dashboard</title>
+  <title>Belladonna Academy — Dashboard</title>
   <link rel="stylesheet" href="style.css"/>
-  <style>
-    @media(max-width:600px){
-      .page-wrap{padding:1rem !important;}
-      h1{font-size:1.8rem !important;}
-      .module-row{padding:0.75rem 1rem !important;gap:0.75rem !important;}
-      .mod-circle{width:32px !important;height:32px !important;font-size:12px !important;}
-      .check-row{font-size:13px;}
-    }
-  </style>
+  <link rel="stylesheet" href="academy.css"/>
 </head>
 <body>
   <div id="nav-placeholder"></div>
   <div class="loading-wrap" id="loading"><div class="spinner"></div><p>Loading...</p></div>
 
   <main id="main" style="display:none;">
-    <div class="page-wrap">
+    <div class="ac-page">
 
-      <div class="fade-up" style="margin-bottom:2rem;">
-        <p style="font-family:var(--cinzel);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:6px;font-style:normal;">Welcome back,</p>
-        <h1 id="user-name">Host</h1>
-        <p style="font-family:var(--cinzel);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-top:4px;font-style:normal;">Course: <span id="course-label"></span> &nbsp;·&nbsp; <a href="courses.html" style="color:var(--gold);text-decoration:none;">Switch course</a></p>
-        <p id="cert-banner" style="display:none;margin-top:0.75rem;color:var(--success);font-weight:500;font-size:15px;font-family:var(--cinzel);letter-spacing:.06em;font-style:normal;">✦ Belladonna Certified Host</p>
-        <p id="cert-tagline" style="margin-top:0.5rem;">Complete all modules to earn your Belladonna Host Academy credential.</p>
+      <div class="fade-up">
+        <p class="ac-eyebrow">Welcome back, <span id="user-name">Host</span> &nbsp;·&nbsp; Course: <span id="course-label"></span> &nbsp;·&nbsp; <a href="courses.html">Switch course</a></p>
+        <h1 class="ac-title">Academy Dashboard</h1>
+        <p class="ac-tagline">Your host training progress, next lesson, and all course modules in one place.</p>
+        <p id="cert-banner" style="display:none;margin-top:.75rem;color:var(--success);font-weight:500;font-size:15px;font-family:var(--cinzel);letter-spacing:.06em;font-style:normal;">✦ Belladonna Certified Host</p>
       </div>
 
-      <div class="card fade-up" style="margin-bottom:1.5rem;animation-delay:.05s;">
-        <div class="flex justify-between items-center" style="margin-bottom:10px;">
-          <span style="font-family:var(--cinzel);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);">Overall Progress</span>
-          <span id="prog-label" style="font-family:var(--cinzel);font-size:11px;letter-spacing:.06em;color:var(--gold);">0 / 0 modules</span>
-        </div>
-        <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
-        <p id="prog-note" style="display:none;font-size:13px;color:var(--warning);margin-top:10px;font-style:normal;font-family:var(--font);">
+      <div id="resume"></div>
+
+      <div class="fade-up" style="animation-delay:.1s;">
+        <h2 class="ac-section-title">Course Modules</h2>
+        <div class="ac-modgrid" id="module-grid"></div>
+        <p id="prog-note" style="display:none;font-size:13px;color:var(--warning);margin-top:14px;font-style:normal;font-family:var(--font);">
           All quizzes passed! Your manager will schedule your Dry Run to complete certification.
         </p>
       </div>
 
-      <div id="module-list"></div>
-
-      <div class="card fade-up" style="margin-top:1.5rem;animation-delay:.5s;">
+      <div class="card fade-up" style="margin-top:2rem;animation-delay:.2s;">
         <h3 style="margin-bottom:1rem;">Certification Checklist</h3>
         <div id="cert-checklist"></div>
       </div>
@@ -54,107 +42,167 @@
   <div class="toast-wrap" id="toast-wrap"></div>
 
   <script type="module">
-    import { requireAuth, renderNav, loadModules, loadUserProgress, getModuleStatus, doLogout, db } from "./firebase-init.js";
-    import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { requireAuth, doLogout, loadModules, getModuleStatus, db } from "./firebase-init.js";
+    import { renderAcademyNav, ICONS } from "./academy-nav.js";
+    import { doc, getDoc, getDocs, collection } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     window._logout = doLogout;
 
-    // Read which course was selected from the URL
     const urlParams = new URLSearchParams(window.location.search);
     const selectedCourse = urlParams.get("course") || "academy";
 
-    // Course definitions for display
     const COURSE_NAMES = {
       academy: "Belladonna Academy",
       certification: "Host Certification",
       trivia: "Trivia Time Transfer",
     };
 
+    const esc = s => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+    // Academy uses the original flat collection; every other course lives under training_courses
     async function loadCourseModules(courseId) {
-      // Academy uses legacy flat collection; others use courses/{id}/modules
-      if (courseId === "academy") {
-        return loadModules(); // existing helper
-      }
-      // Load from courses subcollection
-      const { getDocs: gd, collection: col, query: q, orderBy: ob } = await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js");
-      const snap = await gd(q(col(db,"training_courses",courseId,"modules"),ob("order"))).catch(async()=>{
-        return gd(col(db,"training_courses",courseId,"modules"));
+      if (courseId === "academy") return loadModules();
+      const snap = await getDocs(collection(db, "training_courses", courseId, "modules"));
+      return snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 0) - (b.order || 0));
+    }
+
+    function modulePath(moduleId) {
+      return selectedCourse === "academy" ? ["training_modules", moduleId] : ["training_courses", selectedCourse, "modules", moduleId];
+    }
+
+    async function loadLessons(moduleId) {
+      try {
+        const snap = await getDocs(collection(db, ...modulePath(moduleId), "submodules"));
+        return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(a.order ?? "").localeCompare(String(b.order ?? ""), undefined, { numeric: true }));
+      } catch (e) { return []; }
+    }
+
+    // Progress for THIS course only. Academy keys are "module_N"; other courses are "<course>_module_N".
+    async function loadCourseProgress(uid) {
+      const snap = await getDocs(collection(db, "users", uid, "progress"));
+      const prog = {};
+      snap.forEach(d => {
+        const key = d.id;
+        if (selectedCourse === "academy") { if (key.startsWith("module_")) prog[key] = d.data(); }
+        else if (key.startsWith(selectedCourse + "_")) prog[key.slice(selectedCourse.length + 1)] = d.data();
       });
-      return snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));
+      return prog;
     }
 
     requireAuth(async (user, profile) => {
-      document.getElementById("nav-placeholder").innerHTML = renderNav(profile, profile.role === "admin");
+      document.getElementById("nav-placeholder").innerHTML = renderAcademyNav(profile, "dashboard", selectedCourse);
 
-      const [modules, progress] = await Promise.all([loadCourseModules(selectedCourse), loadUserProgress(user.uid)]);
+      const [modules, progress] = await Promise.all([loadCourseModules(selectedCourse), loadCourseProgress(user.uid)]);
+      const lessonLists = await Promise.all(modules.map(m => loadLessons(m.id)));
       const certSnap = await getDoc(doc(db, "training_certifications", user.uid));
       const cert = certSnap.exists() ? certSnap.data() : {};
 
-      document.getElementById("user-name").textContent = profile.name || "Host";
-
-      // Show which course this dashboard is for
-      const courseLabelEl = document.getElementById("course-label");
-      if (courseLabelEl) courseLabelEl.textContent = COURSE_NAMES[selectedCourse] || selectedCourse;
-      if (profile.certified) {
-        document.getElementById("cert-banner").style.display = "block";
-        document.getElementById("cert-tagline").style.display = "none";
-      }
+      document.getElementById("user-name").textContent = (profile.name || "Host").split(" ")[0];
+      document.getElementById("course-label").textContent = COURSE_NAMES[selectedCourse] || selectedCourse;
+      if (profile.certified) document.getElementById("cert-banner").style.display = "block";
 
       const passed = modules.filter(m => progress[m.id]?.status === "passed").length;
       const pct = modules.length ? Math.round((passed / modules.length) * 100) : 0;
-      document.getElementById("prog-fill").style.width = pct + "%";
-      document.getElementById("prog-label").textContent = `${passed} / ${modules.length} modules`;
-      if (passed === modules.length && !profile.certified) {
-        document.getElementById("prog-note").style.display = "block";
+      if (modules.length && passed === modules.length && !profile.certified) document.getElementById("prog-note").style.display = "block";
+
+      const statuses = modules.map((m, i) => getModuleStatus(modules, progress, i));
+
+      // ── Resume banner: first unfinished, unlocked module → first lesson not yet viewed
+      let targetIdx = modules.findIndex((m, i) => progress[m.id]?.status !== "passed" && statuses[i] !== "locked");
+      const resume = document.getElementById("resume");
+      if (!modules.length) {
+        resume.innerHTML = "";
+      } else if (targetIdx < 0) {
+        resume.innerHTML = `
+          <div class="ac-resume fade-up">
+            <div class="ac-resume-imgwrap"><div class="ac-resume-img">✦</div></div>
+            <div class="ac-resume-body">
+              <div class="ac-resume-kicker">Course complete</div>
+              <div class="ac-resume-title">Every module passed</div>
+              <div class="ac-resume-desc">Nice work. You can revisit any lesson below.</div>
+            </div>
+            <div class="ac-resume-side">
+              <div class="ac-side-label">Course progress</div>
+              <div class="ac-big-pct">${pct}%</div>
+              <div class="ac-bar" style="height:10px;margin:0 0 6px;"><span style="width:${pct}%"></span></div>
+              <a class="ac-btn ac-btn-gold" href="modules.html?course=${selectedCourse}">Review Course</a>
+            </div>
+          </div>`;
+      } else {
+        const m = modules[targetIdx];
+        const lessons = lessonLists[targetIdx];
+        const viewed = progress[m.id]?.viewedSubmodules || [];
+        const nextIdx = lessons.findIndex(s => !viewed.includes(s.id));
+        const lesson = nextIdx >= 0 ? lessons[nextIdx] : null;
+        const title = lesson ? lesson.title : m.title;
+        const desc = (lesson && lesson.description) || m.description || "";
+        const img = (lesson && lesson.bannerImage) || m.bannerImage || "";
+        const href = `modules.html?course=${selectedCourse}&id=${encodeURIComponent(m.id)}` + (lesson ? `&sub=${encodeURIComponent(lesson.id)}` : "");
+        const started = viewed.length > 0 || progress[m.id]?.status;
+        resume.innerHTML = `
+          <div class="ac-resume fade-up">
+            <div class="ac-resume-imgwrap"><div class="ac-resume-img" style="${img ? `background-image:url('${esc(img)}')` : ""}">${img ? "" : "✦"}</div></div>
+            <div class="ac-resume-body">
+              <div class="ac-resume-kicker">${started ? "Resume learning" : "Start learning"}</div>
+              <div class="ac-resume-title">${esc(title || "Module " + (targetIdx + 1))}</div>
+              <div class="ac-resume-meta">Module ${targetIdx + 1}: ${esc(m.title || "")}${lesson ? `<b>•</b>Lesson ${nextIdx + 1} of ${lessons.length}` : ""}</div>
+              ${desc ? `<div class="ac-resume-desc">${esc(desc).replace(/\n/g, "<br/>")}</div>` : ""}
+            </div>
+            <div class="ac-resume-side">
+              <div class="ac-side-label">Course progress</div>
+              <div class="ac-big-pct">${pct}%</div>
+              <div class="ac-bar" style="height:10px;margin:0 0 6px;"><span style="width:${pct}%"></span></div>
+              <a class="ac-btn ac-btn-gold" href="${href}">${ICONS.play} ${started ? "Resume Lesson" : "Start Lesson"}</a>
+            </div>
+          </div>`;
       }
 
-      // Module list
-      const list = document.getElementById("module-list");
+      // ── Module cards
+      const grid = document.getElementById("module-grid");
+      grid.innerHTML = "";
       modules.forEach((mod, idx) => {
-        const status = getModuleStatus(modules, progress, idx);
-        const locked = status === "locked";
-        const prog = progress[mod.id];
+        const status = statuses[idx];
+        const lessons = lessonLists[idx];
+        const viewed = (progress[mod.id]?.viewedSubmodules || []).filter(id => lessons.some(l => l.id === id)).length;
+        const lessonPct = lessons.length ? Math.round((viewed / lessons.length) * 100) : 0;
 
-        const statusBadge = {
-          passed: `<span class="badge badge-pass">Passed</span>`,
-          failed: `<span class="badge badge-fail">Retake</span>`,
-          in_progress: `<span class="badge badge-active">In Progress</span>`,
-          available: `<span class="badge badge-active">Start</span>`,
-          locked: `<span class="badge badge-locked">Locked</span>`,
-        }[status];
+        let cls, icon, pill, pillCls;
+        if (status === "passed") { cls = "done"; icon = ICONS.check; pill = "✓ Completed"; pillCls = "done"; }
+        else if (status === "locked") { cls = "locked"; icon = ICONS.lock; pill = "Not started"; pillCls = "none"; }
+        else if (status === "failed" || status === "in_progress" || viewed > 0) {
+          cls = "progress"; icon = ICONS.play; pill = `In progress${lessons.length ? ` (${lessonPct}%)` : ""}`; pillCls = "progress";
+        } else { cls = "open"; icon = ICONS.play; pill = "Not started"; pillCls = "none"; }
 
-        const circleClass = status === "passed" ? "done" : locked ? "locked" : "current";
-        const scoreNote = prog?.quizScore != null ? ` · Quiz: ${prog.quizScore}/${mod.totalQuestions||5}` : "";
-
-        // All modules always available
-        list.innerHTML += `
-          <a href="modules.html?id=${mod.id}&course=${selectedCourse}" class="module-row ${status==="in_progress"?"active-module":""} ${status==="passed"?"":""}fade-up" style="animation-delay:${0.07*idx+0.1}s;">
-            <div class="mod-circle ${circleClass}">${status==="passed"?"✓":idx+1}</div>
-            <div style="flex:1;">
-              <div style="font-family:var(--cinzel);font-size:13px;font-weight:600;letter-spacing:.04em;margin-bottom:2px;">${mod.title||"Module "+(idx+1)}</div>
-              <div class="text-muted">${mod.description||""}${scoreNote}</div>
-            </div>
-            <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">${statusBadge}<span style="color:var(--gold);">→</span></div>
-          </a>`;
+        const card = document.createElement(status === "locked" ? "div" : "a");
+        card.className = `ac-modcard ${cls === "done" || cls === "open" ? "" : cls} fade-up`;
+        if (status !== "locked") card.href = `modules.html?course=${selectedCourse}&id=${encodeURIComponent(mod.id)}`;
+        card.style.animationDelay = `${0.05 * idx}s`;
+        card.innerHTML = `
+          <div class="ac-modicon ${cls}">${icon}</div>
+          <div class="ac-modname">${esc(mod.title || "Module " + (idx + 1))}</div>
+          <div class="ac-modcount">${lessons.length} Lesson${lessons.length === 1 ? "" : "s"}</div>
+          <div class="ac-pill ${pillCls}">${pill}</div>`;
+        grid.appendChild(card);
       });
 
-      // Cert checklist
+      // ── Certification checklist
       const steps = [
-        {key:"quizzesPassed",label:"All module quizzes passed"},
-        {key:"dryRunComplete",label:"Dry run completed",dateKey:"dryRunDate"},
-        {key:"shadowGigComplete",label:"Shadow gig attended",dateKey:"shadowGigDate"},
-        {key:"soloLaunchComplete",label:"Solo launch completed",dateKey:"soloLaunchDate"},
+        { key: "quizzesPassed", label: "All module quizzes passed" },
+        { key: "dryRunComplete", label: "Dry run completed", dateKey: "dryRunDate" },
+        { key: "shadowGigComplete", label: "Shadow gig attended", dateKey: "shadowGigDate" },
+        { key: "soloLaunchComplete", label: "Solo launch completed", dateKey: "soloLaunchDate" },
       ];
       const cl = document.getElementById("cert-checklist");
       steps.forEach(step => {
         const done = cert[step.key];
         const dateVal = step.dateKey && cert[step.dateKey];
-        const dateStr = dateVal ? new Date(dateVal.seconds*1000).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}) : "";
+        const dateStr = dateVal ? new Date(dateVal.seconds * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
         cl.innerHTML += `
           <div class="check-row">
-            <div class="check-dot ${done?"done":"pending"}">${done?"✓":"○"}</div>
-            <span style="flex:1;color:${done?"var(--text)":"var(--text3)"};">${step.label}</span>
-            <span class="text-muted">${done?(dateStr||"Complete"):"Pending"}</span>
+            <div class="check-dot ${done ? "done" : "pending"}">${done ? "✓" : "○"}</div>
+            <span style="flex:1;color:${done ? "var(--text)" : "var(--text3)"};">${step.label}</span>
+            <span class="text-muted">${done ? (dateStr || "Complete") : "Pending"}</span>
           </div>`;
       });
 
