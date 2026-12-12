@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Belladonna Academy — Admin</title>
   <link rel="stylesheet" href="style.css"/>
+  <link rel="stylesheet" href="academy.css"/>
   <style>
     /* ── Tabs ── */
     .tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:0;}
@@ -33,67 +34,48 @@
     @media(max-width:700px){.form-row{grid-template-columns:1fr;}}
     .form-field{display:flex;flex-direction:column;}
 
-    /* ── Content editor layout ── */
-    .content-layout{display:flex;min-height:calc(100vh - 130px);border-top:1px solid var(--border);}
-
-    /* ── Content sidebar ── */
-    .content-sidebar{background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;position:sticky;top:0;max-height:calc(100vh - 130px);flex-shrink:0;width:420px;min-width:200px;max-width:600px;}
-
-    /* ── Resize handle ── */
-    .resize-handle{width:5px;background:transparent;cursor:col-resize;flex-shrink:0;transition:background .15s;position:relative;}
-    .resize-handle:hover,.resize-handle.dragging{background:var(--gold-border);}
+    /* ── Content editor layout (same look as the host pages — see academy.css) ── */
+    .content-layout{display:flex;align-items:flex-start;min-height:calc(100vh - 130px);padding:18px 20px 3rem;border-top:1px solid var(--border);}
+    .content-sidebar.ac-side{position:sticky;top:12px;max-height:calc(100vh - 150px);width:380px;min-width:220px;max-width:600px;flex-shrink:0;}
+    .resize-handle{width:14px;background:transparent;cursor:col-resize;flex-shrink:0;position:relative;align-self:stretch;transition:background .15s;}
+    .resize-handle:hover,.resize-handle.dragging{background:var(--gold-dim);}
     .resize-handle::after{content:"";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:3px;height:40px;border-radius:2px;background:var(--border2);}
-    .cs-header{padding:10px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+    .cs-header{padding:0 0 12px;margin-bottom:4px;border-bottom:1px solid var(--border);}
     .cs-label{font-family:var(--cinzel);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);}
-    .cs-add-btn{width:20px;height:20px;border-radius:50%;background:var(--gold-dim);border:1px solid var(--gold-border);color:var(--gold);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0;transition:all .15s;}
+    .cs-add-btn{width:22px;height:22px;border-radius:50%;background:var(--gold-dim);border:1px solid var(--gold-border);color:var(--gold);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;flex-shrink:0;transition:all .15s;}
     .cs-add-btn:hover{background:var(--gold);color:#000;}
 
-    /* Module rows in sidebar */
-    .cs-mod{border-bottom:1px solid var(--border);}
-    .cs-mod-row{display:flex;align-items:center;gap:6px;padding:8px 10px;cursor:pointer;transition:background .15s;}
-    .cs-mod-row:hover{background:var(--surface2);}
-    .cs-mod-row.active{background:var(--surface2);border-left:2px solid var(--gold);}
-    .cs-mod-row.drag-over{background:var(--gold-dim);}
-    .cs-drag{color:var(--text3);font-size:13px;cursor:grab;flex-shrink:0;padding:2px;}
+    /* Sidebar tree = host tree + admin handles (drag, add, delete) */
+    .cs-mod.drag-over{background:var(--gold-dim);}
+    .ac-mod-head.active{background:var(--surface2);border-radius:8px;box-shadow:inset 2px 0 0 var(--gold);}
+    .ac-mod-head .cs-title.active{color:var(--gold2);}
+    .cs-drag{color:var(--text3);font-size:13px;cursor:grab;flex-shrink:0;padding:2px;opacity:.45;}
     .cs-drag:active{cursor:grabbing;}
-    .cs-num{font-family:var(--cinzel);font-size:10px;font-weight:600;color:var(--text3);width:22px;flex-shrink:0;text-align:center;}
-    .cs-title{flex:1;font-family:var(--cinzel);font-size:11px;font-weight:600;letter-spacing:.03em;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-    .cs-title.active{color:var(--gold);}
-    .cs-chevron{font-size:10px;color:var(--text3);transition:transform .15s;flex-shrink:0;transform:rotate(90deg);}
-    .cs-chevron.open{transform:rotate(0deg);}
-    .cs-mod-actions{display:flex;gap:4px;flex-shrink:0;}
-    .cs-icon-btn{background:none;border:none;color:var(--text3);font-size:11px;cursor:pointer;padding:2px 4px;border-radius:4px;transition:all .15s;line-height:1;}
+    .cs-num{margin-right:6px;}
+    .cs-mod-actions{display:flex;gap:2px;flex-shrink:0;opacity:0;transition:opacity .15s;}
+    .ac-mod-head:hover .cs-mod-actions,.ac-mod-head.active .cs-mod-actions{opacity:1;}
+    .ac-lesson .cs-icon-btn{opacity:0;}
+    .ac-lesson:hover .cs-icon-btn{opacity:1;}
+    .cs-icon-btn{background:none;border:none;color:var(--text3);font-size:12px;cursor:pointer;padding:3px 6px;border-radius:4px;transition:all .15s;line-height:1;}
     .cs-icon-btn:hover{color:var(--gold);background:var(--gold-dim);}
     .cs-icon-btn.del:hover{color:var(--danger);background:var(--danger-bg);}
 
-    /* Sub-module rows */
-    .cs-sub-list{display:none;background:var(--bg);}
-    .cs-sub-list.open{display:block;}
-    .cs-sub-row{display:flex;align-items:center;gap:6px;padding:7px 10px 7px 28px;cursor:pointer;transition:background .15s;border-bottom:1px solid var(--border);}
-    .cs-sub-row:last-child{border-bottom:none;}
-    .cs-sub-row:hover{background:var(--surface2);}
-    .cs-sub-row.active{background:var(--surface2);border-left:2px solid var(--gold-border);}
-    .cs-sub-dot{width:5px;height:5px;border-radius:50%;background:var(--text3);flex-shrink:0;}
-    .cs-sub-dot.active{background:var(--gold);}
-    .cs-sub-title{flex:1;font-family:var(--font);font-size:12px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-    .cs-sub-title.active{color:var(--text);}
-
     /* ── Editor panel ── */
-    .editor-panel{padding:1.5rem;overflow-y:auto;max-height:calc(100vh - 130px);}
-    .editor-heading{font-family:var(--display);font-size:1.6rem;letter-spacing:.06em;margin-bottom:4px;}
-    .editor-subhead{font-family:var(--cinzel);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:1.5rem;}
-    .editor-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:1rem;overflow:hidden;}
-    .editor-section-header{padding:10px 14px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
-    .editor-section-title{font-family:var(--cinzel);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text2);}
-    .editor-section-body{padding:1rem;}
-    .item-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px;display:flex;gap:8px;align-items:flex-start;width:100%;box-sizing:border-box;}
+    .editor-panel{flex:1;min-width:0;padding:0 0 0 6px;overflow-y:auto;max-height:calc(100vh - 150px);}
+    .editor-section{background:var(--surface);border:1px solid var(--border2);border-radius:14px;margin-bottom:18px;overflow:hidden;}
+    .editor-section-header{padding:14px 22px;background:var(--surface2);border-bottom:1px solid var(--border2);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+    .editor-section-title{font-family:var(--font);font-weight:600;font-size:14px;letter-spacing:.07em;text-transform:uppercase;color:var(--gold2);}
+    .editor-section-body{padding:1.25rem 1.5rem 1.5rem;}
+    .ac-lessoncards{margin-bottom:10px;}
+    .item-card{background:transparent;border:1px dashed transparent;border-radius:10px;padding:8px;margin-bottom:10px;display:flex;gap:8px;align-items:flex-start;width:100%;box-sizing:border-box;transition:border-color .15s;}
+    .item-card:hover{border-color:var(--gold-border);}
     .item-card.dragging{opacity:.4;}
     .item-fields{flex:1;display:flex;flex-direction:column;gap:6px;}
     .drag-handle{cursor:grab;color:var(--text3);padding:4px;font-size:14px;flex-shrink:0;user-select:none;}
     .drag-handle:active{cursor:grabbing;}
     .option-row{display:flex;gap:6px;align-items:center;margin-bottom:6px;}
     .correct-radio{width:16px;height:16px;accent-color:var(--gold);flex-shrink:0;cursor:pointer;}
-    .add-item-btn{display:flex;align-items:center;gap:6px;padding:8px 14px;font-size:10px;font-family:var(--cinzel);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);border:1px dashed var(--gold-border);background:var(--gold-dim);border-radius:var(--radius);cursor:pointer;transition:all .15s;width:100%;justify-content:center;margin-top:4px;}
+    .add-item-btn{display:flex;align-items:center;gap:6px;padding:10px 14px;font-size:11px;font-family:var(--cinzel);letter-spacing:.1em;text-transform:uppercase;color:var(--gold);border:1px dashed var(--gold-border);background:var(--gold-dim);border-radius:var(--radius);cursor:pointer;transition:all .15s;width:100%;justify-content:center;margin-top:4px;}
     .add-item-btn:hover{background:rgba(201,168,76,.18);}
     .save-bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--border);padding:.75rem 0;margin-top:1rem;display:flex;justify-content:flex-end;gap:10px;align-items:center;}
     .save-status{font-family:var(--cinzel);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);}
@@ -102,7 +84,7 @@
     .delete-btn:hover{color:var(--danger);}
     .youtube-preview{margin-top:8px;border-radius:var(--radius);overflow:hidden;}
     .youtube-preview iframe{width:100%;aspect-ratio:16/9;border:none;display:block;}
-    .img-preview{margin-top:8px;border-radius:var(--radius);overflow:hidden;max-height:180px;}
+    .img-preview{margin-top:8px;border-radius:var(--radius);overflow:hidden;max-height:none;}
     .img-preview img{width:100%;object-fit:cover;display:block;}
     /* ── Mobile ── */
     @media(max-width:900px){
@@ -168,8 +150,8 @@
     <div class="tab-panel" id="tab-content">
       <div class="content-layout" id="content-layout">
         <!-- Content sidebar -->
-        <div class="content-sidebar" id="content-sidebar">
-          <div class="cs-header" style="flex-direction:column;align-items:stretch;gap:8px;padding:10px 12px;">
+        <div class="content-sidebar ac-side" id="content-sidebar">
+          <div class="cs-header" style="display:flex;flex-direction:column;align-items:stretch;gap:8px;">
             <div>
               <span class="cs-label" style="display:block;margin-bottom:6px;">Course</span>
               <select id="course-selector" onchange="selectCourse(this.value)"
@@ -217,7 +199,7 @@
         <!-- Resize handle -->
         <div class="resize-handle" id="resize-handle"></div>
         <!-- Editor panel -->
-        <div class="editor-panel" id="editor-panel" style="flex:1;overflow-y:auto;max-height:calc(100vh - 130px);">
+        <div class="editor-panel" id="editor-panel">
           <div class="empty-editor">
             <div style="font-size:2rem;">✦</div>
             <p>Select a module or sub-module<br>from the sidebar to edit.</p>
@@ -445,6 +427,8 @@
       renderSidebar();
     }
 
+    window.loadAllModules = loadAllModules;
+
     async function getSortedDocs(ref) {
       try {
         const snap = await getDocs(ref);
@@ -500,53 +484,51 @@
     }
 
     // ── Sidebar ───────────────────────────────────────────────────────────────
+    const CHEV_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+
     function renderSidebar() {
       const list = document.getElementById("cs-module-list");
       list.innerHTML = "";
       modulesData.forEach((mod, mi) => {
         const isActiveMod = activeView==="module" && activeModuleIdx===mi;
         const modDiv = document.createElement("div");
-        modDiv.className = "cs-mod";
+        modDiv.className = "cs-mod ac-mod";
         modDiv.dataset.mi = mi;
 
-        // Module row
+        // Module row — same as the host tree (numbered, caps, chevron) plus drag / add / delete
         const row = document.createElement("div");
-        row.className = `cs-mod-row ${isActiveMod?"active":""}`;
+        row.className = `ac-mod-head cs-mod-row ${isActiveMod?"active":""}`;
         row.setAttribute("draggable","true");
         row.dataset.mi = mi;
         row.innerHTML = `
           <span class="cs-drag" title="Drag to reorder">⠿</span>
-          <span class="cs-num">${mi+1}</span>
-          <span class="cs-title ${isActiveMod?"active":""}">${mod.title||"Untitled module"}</span>
+          <span class="ac-mod-label"><span class="cs-num">${mi+1}.</span><span class="cs-title ${isActiveMod?"active":""}">${esc(mod.title||"Untitled module")}</span></span>
           <span class="cs-mod-actions">
             <button class="cs-icon-btn" title="Add sub-module" onclick="event.stopPropagation();addSubmodule(${mi})">+</button>
             <button class="cs-icon-btn del" title="Delete module" onclick="event.stopPropagation();deleteModule(${mi})">✕</button>
           </span>
-          <span class="cs-chevron ${mod._open?"open":""}" id="cs-chev-${mi}" title="Expand/collapse">▾</span>`;
+          <span class="ac-chev cs-chevron ${mod._open?"open":""}" id="cs-chev-${mi}" title="Expand/collapse">${CHEV_SVG}</span>`;
         // Title click = select/edit. Chevron click = toggle open independently.
         row.addEventListener("click", (e) => {
-          if (e.target.classList.contains("cs-chevron")) {
-            toggleModuleOpen(mi);
-          } else {
-            selectModule(mi);
-          }
+          if (e.target.closest(".cs-chevron")) toggleModuleOpen(mi);
+          else selectModule(mi);
         });
         addSidebarDrag(row, mi);
         modDiv.appendChild(row);
 
-        // Sub-module list
+        // Sub-module list (host "lessons")
         const subList = document.createElement("div");
-        subList.className = `cs-sub-list ${mod._open?"open":""}`;
+        subList.className = `ac-lessons cs-sub-list ${mod._open?"open":""}`;
         subList.id = `cs-sublist-${mi}`;
 
         (mod.submodules||[]).forEach((sub,si) => {
           const isActiveSub = activeView==="submodule" && activeModuleIdx===mi && activeSubmoduleIdx===si;
           const subRow = document.createElement("div");
-          subRow.className = `cs-sub-row ${isActiveSub?"active":""}`;
+          subRow.className = `ac-lesson cs-sub-row ${isActiveSub?"active":""}`;
           subRow.innerHTML = `
             <span class="cs-drag" style="font-size:11px;" title="Drag to reorder">⠿</span>
-            <span class="cs-sub-dot ${isActiveSub?"active":""}"></span>
-            <span class="cs-sub-title ${isActiveSub?"active":""}">${sub.order?sub.order+" — ":""}${sub.title||"Untitled"}</span>
+            <span class="ac-ico cs-sub-dot ${isActiveSub?"active":""}"></span>
+            <span class="ac-lesson-label cs-sub-title ${isActiveSub?"active":""}">${sub.order?esc(sub.order)+"&nbsp; ":""}${esc(sub.title||"Untitled")}</span>
             <button class="cs-icon-btn del" title="Delete" onclick="event.stopPropagation();deleteSubmodule(${mi},${si})">✕</button>`;
           subRow.addEventListener("click", ()=>selectSubmodule(mi,si));
           // Submodule drag
@@ -573,7 +555,6 @@
             const subs = modulesData[mi].submodules;
             const item = subs.splice(fromSi,1)[0];
             subs.splice(toSi,0,item);
-            // Renumber submodule orders
             renumberSubmodules(mi);
             if (activeSubmoduleIdx===fromSi) activeSubmoduleIdx=toSi;
             else if (activeSubmoduleIdx>fromSi && activeSubmoduleIdx<=toSi) activeSubmoduleIdx--;
@@ -590,14 +571,8 @@
     }
 
     function refreshEditorHeading() {
-      if (activeView === "module" && activeModuleIdx !== null) {
-        const display = document.getElementById("editor-mod-title-display");
-        const subhead = display?.previousElementSibling;
-        if (subhead) subhead.textContent = `Module ${activeModuleIdx+1}`;
-      } else if (activeView === "submodule" && activeModuleIdx !== null && activeSubmoduleIdx !== null) {
-        const subhead = document.querySelector(".editor-subhead");
-        if (subhead) subhead.textContent = `Module ${activeModuleIdx+1} › Sub-module`;
-      }
+      const k = document.getElementById("editor-kicker");
+      if (k && activeView === "module" && activeModuleIdx !== null) k.textContent = `Module ${activeModuleIdx+1}`;
     }
 
     // ── Sidebar drag to reorder modules ───────────────────────────────────────
@@ -1342,13 +1317,10 @@
     function renderModuleEditor(mi) {
       const mod = modulesData[mi];
       const panel = document.getElementById("editor-panel");
+      const isQuiz = mod.moduleType === "quiz";
       panel.innerHTML = `
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;gap:1rem;flex-wrap:wrap;">
-          <div>
-            <div class="editor-subhead">Module ${mi+1}</div>
-            <div class="editor-heading gold-text" id="editor-mod-title-display">${mod.title||"Untitled"}</div>
-          ${mod.moduleType==="quiz" ? `<div style="margin-top:6px;display:inline-flex;align-items:center;gap:6px;background:var(--gold-dim);border:1px solid var(--gold-border);border-radius:99px;padding:4px 12px;font-family:var(--cinzel);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold2);">✦ Quiz Module — 30 questions randomized from bank</div>` : ""}
-          </div>
+        <div class="ed-bar">
+          <div><span class="ed-pill">Editing · Module ${mi+1}</span>${isQuiz ? `<span class="ed-pill">✦ Quiz module — 30 questions randomized from bank</span>` : ""}</div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <span id="autosave-status" style="font-family:var(--cinzel);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);"></span>
             <button class="btn btn-ghost btn-sm" onclick="openPreview('${mod.id}')">Preview as Trainee</button>
@@ -1357,27 +1329,35 @@
           </div>
         </div>
 
-        <div class="editor-section">
-          <div class="editor-section-header"><span class="editor-section-title">Module Info</span></div>
-          <div class="editor-section-body" style="display:flex;flex-direction:column;gap:10px;">
-            <div><label>Title</label><input class="input-std" id="mod-title" value="${esc(mod.title||"")}" placeholder="e.g. Brand & Ethics" oninput="updateModTitle(${mi},this.value)"/></div>
-            <div><label>Short description</label><input class="input-std" id="mod-desc" value="${esc(mod.description||"")}" placeholder="Shown on dashboard"/></div>
-            <div><label>Banner image URL</label><input class="input-std" id="mod-banner" value="${esc(mod.bannerImage||"")}" placeholder="https://..."/></div>
-            <div id="mod-banner-preview" style="${mod.bannerImage?"":"display:none;"}">${mod.bannerImage?`<div class="img-preview"><img src="${mod.bannerImage}"/></div>`:""}</div>
-
+        <div class="ac-card" style="margin-bottom:18px;">
+          <div class="ac-hero-banner" id="mod-banner-preview" style="${mod.bannerImage?"":"display:none;"}">${mod.bannerImage?`<img src="${esc(mod.bannerImage)}" alt=""/>`:""}</div>
+          <div class="ac-hero-body">
+            <div class="ac-kicker" id="editor-kicker">Module ${mi+1}</div>
+            <label>Title</label>
+            <input class="ed-title" id="mod-title" value="${esc(mod.title||"")}" oninput="updateModTitle(${mi},this.value)"/>
+            <div class="ed-field"><label>Banner image URL</label><input class="input-std" id="mod-banner" value="${esc(mod.bannerImage||"")}"/></div>
           </div>
         </div>
 
-        <div class="editor-section">
-          <div class="editor-section-header"><span class="editor-section-title">Intro Content</span><span style="font-size:11px;color:var(--text3);font-family:var(--serif);font-style:italic;">Use ![caption](url) to embed images</span></div>
-          <div class="editor-section-body">
+        <div class="ac-card" style="margin-bottom:18px;">
+          <div class="ac-tabs"><span class="ac-tab active">Overview</span></div>
+          <div class="ac-card-body">
+            <label>Overview text (shown under the title and on the dashboard)</label>
+            <textarea class="ed-overview" id="mod-desc" rows="2">${esc(mod.description||"")}</textarea>
+
+            <label class="ed-label">Intro content <span style="text-transform:none;letter-spacing:0;font-family:var(--font);">— use ![caption](url) on its own line to embed an image</span></label>
             <div id="mod-content-list"></div>
             <button class="add-item-btn" id="add-mod-content-btn">+ Add Content Section</button>
+
+            <div class="ed-rule"></div>
+            <p class="ed-sub-heading">In this module</p>
+            <div id="mod-lessons-list"></div>
+            <button class="add-item-btn" id="add-mod-lesson-btn">+ Add Sub-module</button>
           </div>
         </div>
 
         <div class="editor-section">
-          <div class="editor-section-header"><span class="editor-section-title">Module-level Videos</span></div>
+          <div class="editor-section-header"><span class="editor-section-title">Module-level Videos</span><span style="font-size:11px;color:var(--text3);font-family:var(--serif);font-style:italic;">Shown to trainees when the module has no sub-modules</span></div>
           <div class="editor-section-body">
             <div id="mod-videos-list"></div>
             <button class="add-item-btn" id="add-mod-video-btn">+ Add Video</button>
@@ -1399,14 +1379,15 @@
       document.getElementById("mod-banner").addEventListener("input", function(){
         const prev=document.getElementById("mod-banner-preview");
         prev.style.display=this.value?"block":"none";
-        prev.innerHTML=this.value?`<div class="img-preview"><img src="${this.value}"/></div>`:"";
+        prev.innerHTML=this.value?`<img src="${esc(this.value)}" alt=""/>`:"";
       });
       document.getElementById("add-mod-content-btn").onclick=()=>{ mod.contentBlocks.push({tempId:`b${Date.now()}`,text:""}); renderModContentBlocks(mi); };
+      document.getElementById("add-mod-lesson-btn").onclick=()=>{ addSubmodule(mi); };
       document.getElementById("add-mod-video-btn").onclick=()=>{ mod.videos.push({tempId:`v${Date.now()}`,title:"",youtubeId:"",order:mod.videos.length+1}); renderModVideos(mi); };
       document.getElementById("add-mod-question-btn").onclick=()=>{ mod.questions.push({tempId:`q${Date.now()}`,question:"",options:["","","",""],correctIndex:0,order:mod.questions.length+1}); renderModQuestions(mi); };
 
       // Update quiz section labels based on module type
-      if (mod.moduleType === "quiz") {
+      if (isQuiz) {
         const t = document.getElementById("questions-section-title");
         const h = document.getElementById("questions-section-hint");
         if (t) t.textContent = `Question Bank — ${mod.questions.length} questions (quiz pulls 30 randomly)`;
@@ -1414,8 +1395,22 @@
       }
 
       renderModContentBlocks(mi);
+      renderModLessons(mi);
       renderModVideos(mi);
       renderModQuestions(mi);
+    }
+
+    // Same lesson cards trainees see under "In this module" — click one to edit it
+    function renderModLessons(mi) {
+      const list = document.getElementById("mod-lessons-list"); if (!list) return;
+      const subs = modulesData[mi].submodules || [];
+      if (!subs.length) { list.innerHTML = `<p style="color:var(--text3);font-size:13px;margin-bottom:8px;font-style:normal;font-family:var(--font);">No sub-modules yet.</p>`; return; }
+      list.innerHTML = `<div class="ac-lessoncards">` + subs.map((s,si)=>`
+        <div class="ac-lessoncard" onclick="selectSubmodule(${mi},${si})">
+          <div class="ac-lessoncard-order">${esc(s.order||"")}</div>
+          <div style="flex:1;"><div class="ac-lessoncard-title">${esc(s.title||"Untitled")}</div>${s.description?`<div class="ac-lessoncard-desc">${esc(s.description)}</div>`:""}</div>
+          <span style="color:var(--text3);">→</span>
+        </div>`).join("") + `</div>`;
     }
 
     window.updateModTitle = function(mi, val) {
@@ -1437,6 +1432,7 @@
         const handle=document.createElement("div");handle.className="drag-handle";handle.textContent="⠿";
         const fields=document.createElement("div");fields.className="item-fields";
         const ta=makeEl("textarea","Write content or use ![caption](url) for images",block.text||"",e=>mod.contentBlocks[bi].text=e.target.value,"textarea-std");
+        ta.style.cssText="font-family:var(--serif);font-style:italic;font-size:19px;line-height:1.7;color:var(--text2);min-height:90px;background:transparent;border:1px dashed var(--gold-border);";
         fields.appendChild(ta);
         const del=document.createElement("button");del.className="delete-btn";del.textContent="✕";del.onclick=()=>{if(confirm("Delete?"))mod.contentBlocks.splice(bi,1),renderModContentBlocks(mi);};
         div.appendChild(handle);div.appendChild(fields);div.appendChild(del);
@@ -1505,11 +1501,8 @@
       const mod=modulesData[mi], sub=mod.submodules[si];
       const panel=document.getElementById("editor-panel");
       panel.innerHTML=`
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;gap:1rem;flex-wrap:wrap;">
-          <div>
-            <div class="editor-subhead">Module ${mi+1} › Sub-module</div>
-            <div class="editor-heading gold-text" id="editor-sub-title-display">${sub.title||"Untitled"}</div>
-          </div>
+        <div class="ed-bar">
+          <div><span class="ed-pill">Editing · Module ${mi+1} › Sub-module</span></div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <span id="autosave-status" style="font-family:var(--cinzel);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);"></span>
             <button class="btn btn-ghost btn-sm" onclick="openPreview('${mod.id}','${sub.id}')">Preview as Trainee</button>
@@ -1518,40 +1511,34 @@
           </div>
         </div>
 
-        <div class="editor-section">
-          <div class="editor-section-header"><span class="editor-section-title">Sub-module Info</span></div>
-          <div class="editor-section-body" style="display:flex;flex-direction:column;gap:10px;">
-            <div style="display:grid;grid-template-columns:100px 1fr;gap:10px;">
-              <div><label>Order (e.g. 1.1)</label><input class="input-std" id="sub-order" value="${esc(sub.order||"")}" placeholder="1.1"/></div>
-              <div><label>Title</label><input class="input-std" id="sub-title" value="${esc(sub.title||"")}" placeholder="Sub-module title" oninput="updateSubTitle(${mi},${si},this.value)"/></div>
+        <div class="ac-card" style="margin-bottom:18px;">
+          <div class="ac-hero-banner" id="sub-banner-preview" style="${sub.bannerImage?"":"display:none;"}">${sub.bannerImage?`<img src="${esc(sub.bannerImage)}" alt=""/>`:""}</div>
+          <div class="ac-hero-body">
+            <div class="ac-kicker">Module ${mi+1} – ${esc(mod.title||"")}</div>
+            <div style="display:flex;gap:10px;align-items:flex-start;">
+              <div style="width:90px;flex-shrink:0;"><label>Order</label><input class="ed-order" id="sub-order" value="${esc(sub.order||"")}"/></div>
+              <div style="flex:1;min-width:0;"><label>Title</label><input class="ed-title" id="sub-title" value="${esc(sub.title||"")}" oninput="updateSubTitle(${mi},${si},this.value)"/></div>
             </div>
-            <div><label>Short description</label><input class="input-std" id="sub-desc" value="${esc(sub.description||"")}" placeholder="Brief description"/></div>
-            <div><label>Banner image URL</label><input class="input-std" id="sub-banner" value="${esc(sub.bannerImage||"")}" placeholder="https://..."/></div>
-            <div id="sub-banner-preview" style="${sub.bannerImage?"":"display:none;"}">${sub.bannerImage?`<div class="img-preview"><img src="${sub.bannerImage}"/></div>`:""}</div>
+            <div class="ed-field"><label>Banner image URL</label><input class="input-std" id="sub-banner" value="${esc(sub.bannerImage||"")}"/></div>
           </div>
         </div>
 
-        <div class="editor-section">
-          <div class="editor-section-header">
-            <span class="editor-section-title">Content Blocks</span>
-            <span style="font-size:11px;color:var(--text3);font-family:var(--serif);font-style:italic;">Drag ⠿ to reorder — mix text, images, and videos freely</span>
-          </div>
-          <div class="editor-section-body">
+        <div class="ac-card" style="margin-bottom:18px;">
+          <div class="ac-tabs"><span class="ac-tab active">Overview</span></div>
+          <div class="ac-card-body">
+            <label>Overview text (shown under the title)</label>
+            <textarea class="ed-overview" id="sub-desc" rows="2">${esc(sub.description||"")}</textarea>
+
+            <label class="ed-label">Content <span style="text-transform:none;letter-spacing:0;font-family:var(--font);">— drag ⠿ to reorder; mix text, images, and videos freely</span></label>
             <div id="sub-blocks-list"></div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
               <button class="add-item-btn" id="add-sub-text-btn" style="flex:1;min-width:120px;">+ Text</button>
               <button class="add-item-btn" id="add-sub-image-btn" style="flex:1;min-width:120px;">+ Image</button>
               <button class="add-item-btn" id="add-sub-video-btn" style="flex:1;min-width:120px;">+ Video</button>
             </div>
-          </div>
-        </div>
 
-        <div class="editor-section" style="border-color:var(--gold-border);">
-          <div class="editor-section-header" style="background:var(--gold-dim);">
-            <span class="editor-section-title" style="color:var(--gold2);">Sub-sub-modules (e.g. 2.A, 2.B)</span>
-            <span style="font-size:11px;color:var(--text3);font-family:var(--serif);font-style:italic;">Nested sections within this sub-module</span>
-          </div>
-          <div class="editor-section-body">
+            <div class="ed-rule"></div>
+            <p class="ed-sub-heading">Sub-sub-modules (e.g. 2.A, 2.B) — nested sections within this sub-module</p>
             <div id="subsections-list"></div>
             <button class="add-item-btn" id="add-subsection-btn">+ Add Sub-sub-module</button>
           </div>
@@ -1560,7 +1547,7 @@
       document.getElementById("sub-banner").addEventListener("input",function(){
         const prev=document.getElementById("sub-banner-preview");
         prev.style.display=this.value?"block":"none";
-        prev.innerHTML=this.value?`<div class="img-preview"><img src="${this.value}"/></div>`:"";
+        prev.innerHTML=this.value?`<img src="${esc(this.value)}" alt=""/>`:"";
       });
       document.getElementById("add-sub-text-btn").onclick=()=>{ addSubBlock(mi,si,"text"); };
       document.getElementById("add-sub-image-btn").onclick=()=>{ addSubBlock(mi,si,"image"); };
@@ -1764,8 +1751,11 @@
           const editor = document.createElement("div");
           editor.contentEditable = "true";
           editor.innerHTML = block.text || "";
-          editor.style.cssText = "width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--gold-border);border-radius:0 0 var(--radius) var(--radius);padding:10px 14px;color:var(--text);font-family:var(--font);font-size:14px;min-height:120px;line-height:1.7;outline:none;overflow:auto;white-space:pre-wrap;cursor:text;user-select:text;-webkit-user-select:text;";
-          editor.addEventListener("input", () => { blocks[bi].text = editor.innerHTML; });
+          editor.style.cssText = "width:100%;box-sizing:border-box;background:var(--surface);border:1px dashed var(--gold-border);border-radius:0 0 var(--radius) var(--radius);padding:12px 16px;color:var(--text2);font-family:var(--serif);font-size:19px;min-height:120px;line-height:1.8;outline:none;overflow:auto;white-space:pre-wrap;cursor:text;user-select:text;-webkit-user-select:text;";
+          // Trainees see plain text in italics and formatted (HTML) text in regular type — mirror that here
+          const syncStyle = () => { editor.style.fontStyle = (editor.innerHTML.includes("<") && editor.innerHTML.includes(">")) ? "normal" : "italic"; };
+          syncStyle();
+          editor.addEventListener("input", () => { blocks[bi].text = editor.innerHTML; syncStyle(); });
           editor.addEventListener("focus", () => { editor.style.borderColor = "var(--gold)"; toolbar.style.borderColor = "var(--gold)"; });
           editor.addEventListener("blur",  () => { editor.style.borderColor = "var(--gold-border)"; toolbar.style.borderColor = "var(--border)"; });
           editor.addEventListener("mousedown", e => { div.draggable = false; e.stopPropagation(); });
@@ -2364,28 +2354,32 @@
         showToast(`${name} removed.`,"success");
       } catch(e) { showToast("Delete failed: "+e.message,"error"); }
     };
-    window.openPreview = function(moduleId, submoduleId) {
+    window.openPreview = async function() {
       const modal = document.getElementById("preview-modal");
       const container = document.getElementById("preview-content");
       const nameEl = document.getElementById("preview-mod-name");
-      const mod = modulesData.find(m=>m.id===moduleId);
-      if (!mod) { showToast("Save the module first, then preview.", "info"); return; }
+      const mi = activeModuleIdx;
+      if (mi === null || !modulesData[mi]) { showToast("Pick a module first.", "info"); return; }
+      const mod = modulesData[mi];
+      const inSub = activeView === "submodule" && activeSubmoduleIdx !== null;
+      if (inSub && mod._new) { showToast("Save the module first, then preview.", "info"); return; }
 
+      // Save what's on screen first so the preview is the latest version
+      if (inSub) await saveSubmodule(mi, activeSubmoduleIdx, true);
+      else await saveModule(mi, true);
+      const sub = inSub ? mod.submodules[activeSubmoduleIdx] : null;
+
+      const url = `modules.html?preview=1&course=${encodeURIComponent(currentCourse)}&id=${encodeURIComponent(mod.id)}` + (sub ? `&sub=${encodeURIComponent(sub.id)}` : "");
       modal.style.display = "block";
       document.body.style.overflow = "hidden";
-
-      if (submoduleId) {
-        const sub = mod.submodules?.find(s=>s.id===submoduleId);
-        if (nameEl) nameEl.textContent = `${mod.title} › ${sub?.title||"Sub-module"}`;
-        renderSubmodulePreview(container, mod, sub);
-      } else {
-        if (nameEl) nameEl.textContent = mod.title || "Module";
-        renderModulePreview(container, mod);
-      }
+      if (nameEl) nameEl.textContent = sub ? `${mod.title} › ${sub.title||"Sub-module"}` : (mod.title || "Module");
+      container.style.cssText = "max-width:none;margin:0;padding:0;";
+      container.innerHTML = `<iframe src="${url}" style="width:100%;height:calc(100vh - 56px);border:0;display:block;background:var(--bg);"></iframe>`;
     };
 
     window.closePreview = function() {
       document.getElementById("preview-modal").style.display = "none";
+      document.getElementById("preview-content").innerHTML = "";
       document.body.style.overflow = "";
     };
 
