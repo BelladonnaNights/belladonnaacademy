@@ -730,34 +730,332 @@
     // ── Import outline (adds only what is missing; never edits or deletes) ──────
     const OUTLINES = {
       academy: [
-        {title:"The Belladonna Brand & Ethics", desc:'The "Vibe" training. How we look, act, and represent.', keys:["brand","ethic"], subs:[
-          ["Our Identity",""],
-          ["Dress Code & Lanyards",'The importance of the "Uniform" and brand visibility.'],
-          ["Interaction Ethics",'How to be the "Life of the Party" without being unprofessional.']]},
-        {title:"Hardware, Software & The Belladonna Laptop", desc:"The technical foundation. If the tech fails, the gig fails.", keys:["hardware","laptop"], subs:[
-          ["Inventory Management","Checking your gear (Numbered laptop, bag, cables, QR cards)."],
-          ["Setup & Teardown","The 20-minute efficient setup."],
-          ["Software Deep-Dive","Navigating the Karaoke, Bingo, and Trivia apps."],
-          ["Troubleshooting 101","What to do when the Wi-Fi dies or the audio clips."],
-          ["Host Hub Sign In/Out","Signing in and out on the Host Hub. What to put in the host hub sign out for problems that arise."]]},
-        {title:"Basic Sound", desc:"", keys:["sound"], subs:[
-          ["Signal Flow","Understanding Gain→EQ→Volume."],
-          ["Mixing for the Room",'Adjusting for "dead spots" or "echoey" halls.'],
-          ["Vocal Processing","How to make even a bad singer sound decent through the board."]]},
-        {title:"Karaoke Mastery", desc:'Moving beyond just pressing "play."', keys:["karaoke"], subs:[
-          ["Rotation Management","How to keep the flow fair and the energy high."],
-          ['The "Hype" Intro',"Introducing singers like they are rockstars."],
-          ['Managing the "Drunk & Rowdy"',"How to take the mic back gracefully."]]},
-        {title:"Bingo & Trivia Logistics", desc:"Precision and pacing.", keys:["bingo","trivia"], subs:[
-          ["The Filing System","Organizing cards, daubers, and winners' prizes."],
-          ["Pacing the Game","Not too fast (people miss songs) and not too slow (people get bored)."],
-          ["Answer Sheet Protocol","Collecting, grading, and announcing trivia scores."]]},
-        {title:'Marketing & "The Hustle"', desc:"How the host helps the business grow.", keys:["marketing","hustle"], subs:[
-          ["The QR Strategy",'When and how to pass out the "Follow Us" and "Testimonial" cards.'],
-          ["Content Capture",'How to take a "Belladonna Style" photo/video for social media.'],
-          ["Closing the Loop",'Handing out the "Winner Giveaway" coupons and promoting the next event.'],
-          ["You Being You","Posting your schedule, tagging Belladonna on social media, etc."]]},
-        {title:"The Merch & Remix Upsell", desc:"Bonus module. Teaching hosts how to mention the artwork shop, wear the merch, and distribute the 15% off codes to winners.", keys:["merch","remix"], subs:[]},
+        {
+          "title": "The Belladonna Brand & Ethics",
+          "desc": "The \"Vibe\" training. How we look, act, and represent.",
+          "keys": [
+            "brand",
+            "ethic"
+          ],
+          "subs": [
+            [
+              "Our Identity",
+              "We are Belladonna: Mission statement and understanding that this is a collaboration.",
+              []
+            ]
+          ]
+        },
+        {
+          "title": "The Hosting Module",
+          "desc": "",
+          "keys": [
+            "hostingmodule"
+          ],
+          "subs": [
+            [
+              "The Basics",
+              "Signing in to the Host Hub, and the importance of the \"Uniform\" and brand visibility.",
+              [
+                "Casual but clean attire, clean clothes, Belladonna merch, smelling good, and fresh breath.",
+                "Keeping your tip jar and business cards stocked (let us know if anything needs to be replaced)."
+              ]
+            ],
+            [
+              "Interaction Ethics & Venue Relations",
+              "",
+              [
+                "Building relationships with bar staff and remembering regulars (people appreciate being remembered and tip better).",
+                "Calling the venue if running late (check traffic before you think you need to leave).",
+                "Check in when you arrive and out when you leave (this is how you get paid, so don't forget!)",
+                "When you check out:\n• Give a general headcount\n• Give a tips estimate\n• For analytics, tell us if we need more tip signs, etc."
+              ]
+            ],
+            [
+              "Energy Control & Crowd Management",
+              "How to be the \"Life of the Party\" without being unprofessional.",
+              [
+                "Make jokes and interact with people. Entertain the people. Sing to people at karaoke, look at people's trivia and bingo cards, ask how they're doing, give hints on the mic. Interactive hosts see substantially more tips. You're also promoting yourself. Whatever other business you have, you're promoting that as well.",
+                "Reading the room: pivoting if a joke doesn't land and tailoring intermission music to the crowd's vibe. See what type of music people respond to for any intermission music.",
+                "Keeping energy high on the floor while pacing yourself - stepping outside during designated breaks to recharge and avoid burnout (that's what your 2 drinks are for!). Being a good host takes energy, there's nothing wrong with stepping away to recharge. (We will go over when to take breaks for each gig type in their respective modules)",
+                "Handling altercations:\n• Patron Fights: Keep the music going and immediately alert bar staff (you are NOT a bouncer).\n• Rude or Over-Served Customers: Use polite deflection (treat drunk patrons like toddlers - distract and make them laugh), politely ignore bad attitudes until they shift, issue a warning. Only alert bar staff if someone is belligerent or too intoxicated so they aren't overserved."
+              ]
+            ],
+            [
+              "Tips",
+              "Ask for tips.",
+              [
+                "People don't remember to tip the entertainment staff but they want to, remind them. Make it fun and funny. Don't be afraid to ask for tips because a closed mouth don't get fed."
+              ]
+            ],
+            [
+              "Intro/Outro",
+              "",
+              [
+                "Intro\n• Introduce yourself (\"I'm [Name] with Belladonna Entertainment\"), drop your catchphrase, and frame tonight's show.\n• Announce to follow Belladonna on Instagram and Facebook before, during and at the end of a gig (that's at least three times!), as well as yourself.\n• This is a perfect time to promote upcoming gigs or your own business, don't miss the opportunity for organic marketing.\n• Scan the QR code to see what events Belladonna is doing next, so you have it available to announce in your outro.\n• \"This is also how you find my [insert business] and you can tip me using the QR code or the tip jar.\"\n• Make sure Belladonna has your updated information. If you change your Instagram handle, add a website, change your Venmo name, etc. We want to promote you as much as you promote us!",
+                "Outro\nThank the crowd, announce the next Belladonna gig date at that venue, give a last call for tips, and cue the QR code."
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Hardware, Software & The Belladonna Laptop",
+          "desc": "The technical foundation. If the tech fails, the gig fails.",
+          "keys": [
+            "hardware",
+            "laptop"
+          ],
+          "subs": [
+            [
+              "Inventory Management & Equipment Care",
+              "",
+              [
+                "Checking your gear: numbered Belladonna laptop, sound kit (speakers, microphones, mixer for karaoke, sound/power/video HDMI cords), tip jar, and QR/business cards. Signing out equipment not stored at the venue.",
+                "Gear rules: No drinks in equipment areas, no customer touching (except mics), never leave gear in freezing weather, keep track of gear at all times, and maintain valid car insurance when transporting.",
+                "Laptop rules: Belladonna laptops are not personal devices (no Facebook, Amazon, personal videos, or changing system settings).",
+                "Equipment rentals: Hosts may rent laptops/sound kits with at least 2 weeks' notice (subject to availability)."
+              ]
+            ],
+            [
+              "Setup & Teardown",
+              "The 20-minute efficient setup.",
+              [
+                "Setup:\n• DJ Table & Speakers: Position speakers on stands, keep speaker power off until the mixer is on.\n• Mixer: Power on first, connect mics (power on), connect speakers via XLR and power speakers on, connect laptop via 3.5mm cable, and run a sound check.\n• Laptop & TV: Connect power, sound, and video/HDMI; verify TV input connection.",
+                "Teardown: Switch TV input back, pack away HDMI, properly wrap cables, and pack mixer and mic cases/bags."
+              ]
+            ],
+            [
+              "Software Deep-Dive",
+              "",
+              [
+                "Gateway sign in. Logging in: Laptop password (BD + laptop number); Trivia & Bingo use your host ID/email; Karafun should stay signed in (contact us with your laptop number for a temp password if logged out)."
+              ]
+            ],
+            [
+              "Troubleshooting 101",
+              "",
+              [
+                "Hardware checks: Verify loose cables against the venue setup page, check power LEDs, and test outlets (log any \"dead\" outlets in closing notes).",
+                "Software fixes: Restart the app/system (\"turn it off and back on—no, seriously\"), run the Belladonna Troubleshooting Tool (located in the Host Hub), or contact an area manager.",
+                "Crowd communication during tech issues: Keep it fun and light-hearted—never announce \"technical difficulties\" directly (e.g., \"Sorry, Mercury is in retrograde and affecting the system, one moment\"), and keep the energy up with a dance song or the bar jukebox briefly if needed."
+              ]
+            ],
+            [
+              "Host Hub Sign In/Out",
+              "",
+              [
+                "Checking in upon arrival and checking out upon leaving - this is how you get paid.",
+                "Closing report requirements: Log a general headcount, tip estimate (for analytics and tip-signage tracking), and any venue issues (such as dead outlets or broken gear)."
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Basic Sound",
+          "desc": "",
+          "keys": [
+            "sound"
+          ],
+          "subs": [
+            [
+              "Signal Flow",
+              "Understanding Gain→EQ→Volume.",
+              []
+            ],
+            [
+              "Mixing for the Room",
+              "Adjusting for \"dead spots\" or \"echoey\" halls.",
+              []
+            ],
+            [
+              "Vocal Processing",
+              "How to make even a bad singer sound decent through the board.",
+              []
+            ]
+          ]
+        },
+        {
+          "title": "Karaoke Mastery",
+          "desc": "Moving beyond just pressing \"play.\"",
+          "keys": [
+            "karaoke"
+          ],
+          "subs": [
+            [
+              "Gig Flow & Rotation Management",
+              "",
+              [
+                "<p>Karafun app should be signed in. If not, reach out with the laptop number to get a temporary password. <a href=\"https://docs.google.com/document/d/1sqH4wfbT4Dfp2i9NCArKN5X7LNmPLymQiqz3G3Uz6tk/edit?usp=sharing\" target=\"_blank\" rel=\"noopener\">Open the Karafun Module</a></p>",
+                "Pre-gig checklist: Set up hardware/software (Karafun, Queue App, Signal), distribute venue QR codes/patron info, log headcount, deliver the Gig-tro, run the show, deliver the Outro, and clean up.",
+                "Keeping the rotation fair and the energy high—singing along to/with patrons and engaging the crowd."
+              ]
+            ],
+            [
+              "The \"Hype\" Intro",
+              "Introducing singers like they are rockstars.",
+              []
+            ],
+            [
+              "Managing the \"Drunk & Rowdy\"",
+              "How to take the mic back gracefully and manage high-energy or intoxicated singers using polite deflection and room control.",
+              []
+            ],
+            [
+              "Taking Breaks During Karaoke",
+              "",
+              [
+                "Best option is a 5-minute Karafun trivia break, or lead an interactive group dance break (The Wobble, Cha Cha Slide, Electric Slide, Get Low, Boot Scootin' Boogie)—read the room and don't just disappear. If taking a quick bathroom break during a song, check the song length first and avoid walking out on struggling singers."
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Bingo Mastery",
+          "desc": "Precision and pacing.",
+          "keys": [
+            "bingomastery"
+          ],
+          "subs": [
+            [
+              "The Belladonna Bingo App",
+              "",
+              [
+                "Setting up hardware and software (Trivia App or Bingo App + music player).",
+                "Setting out \"How to Play\" cards, handing out Bingo cards, daubers, QR codes, and any other patron info - track how many cards you hand out so you collect them all back."
+              ]
+            ],
+            [
+              "The Filing System",
+              "",
+              [
+                "Prizes are provided by the venues. Retrieve those from the bar staff BEFORE you start the game.",
+                "You MUST let us know if you're running low on Bingo Cards. 'Low' means you won't run out if you played that category just one more time."
+              ]
+            ],
+            [
+              "Pacing & Playing the Game",
+              "",
+              [
+                "Delivering your Gig-tro, logging headcount, and pacing the game (not too fast so people miss call outs, not too slow so they get bored).",
+                "Depending on your gig, we sometimes call out the song after it's played, along with our Bingo Jukebox on the TV screen. People can also use their phone to capture the song. Sometimes, we play 'hard mode' and don't include or allow any of those cheats.",
+                "Active floor engagement: Check patrons' cards, ask how they're doing, and drop hints on the mic.",
+                "Take structured breaks between rounds to recharge and let patrons refresh drinks."
+              ]
+            ],
+            [
+              "Bingo Winner Protocol",
+              "",
+              [
+                "When a Bingo is called, check it against the played songs, and if deemed legit, announce it into the mic and have people applaud. Then let the next song play while you get the winner a prize and take a photo."
+              ]
+            ],
+            [
+              "Pictures of Winners",
+              "",
+              [
+                "All winner photos should be submitted in your check out in the Host Hub at the end of your gig."
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Trivia Mastery",
+          "desc": "",
+          "keys": [
+            "triviamastery"
+          ],
+          "subs": [
+            [
+              "The Belladonna Trivia App",
+              "",
+              [
+                "Setting up hardware and software (Trivia App).",
+                "Setting out \"How to Play\" cards, handing out answer sheets, QR codes, and any other patron info - track how many sheets you hand out so you collect them all back."
+              ]
+            ],
+            [
+              "The Filing System",
+              "",
+              [
+                "Prizes are provided by the venue. Retrieve those from the bar staff BEFORE you start the game.",
+                "You MUST let us know if you're running low on Trivia Answer sheets. 'Low' means you won't run out for one more gig."
+              ]
+            ],
+            [
+              "Pacing the Game",
+              "",
+              [
+                "Delivering your Gig-tro, logging headcount, and pacing the game (not too fast so people miss questions, not too slow so they get bored).",
+                "Active floor engagement: Check patrons' sheets, ask how they're doing, and drop hints on the mic.",
+                "Take structured breaks between rounds to recharge and let patrons refresh drinks."
+              ]
+            ],
+            [
+              "Answer Sheet Protocol",
+              "Collecting, grading, and announcing trivia scores.",
+              [
+                "At the end of each round, depending on your setup and players, go through the digital answers and grade accordingly. For paper answer players, have them trade papers as you go through the two-pass round and read them aloud."
+              ]
+            ],
+            [
+              "Pictures of Winners",
+              "",
+              [
+                "All winner photos should be submitted in your check out in the Host Hub at the end of your gig."
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Marketing & \"The Hustle\"",
+          "desc": "How you help Belladonna - and yourself - grow.",
+          "keys": [
+            "marketing",
+            "hustle"
+          ],
+          "subs": [
+            [
+              "The QR Strategy",
+              "",
+              [
+                "Announcing Belladonna's Instagram and Facebook before, during, and at the end of every gig.",
+                "Passing out and directing patrons to the QR code to see upcoming Belladonna events, find your personal brand/business, and leave tips.",
+                "Asking for tips: People want to tip entertainment staff but forget—remind them in a fun, funny way (\"A closed mouth don't get fed\")."
+              ]
+            ],
+            [
+              "Content Capture",
+              "How to take a \"Belladonna Style\" photo/video for social media.",
+              []
+            ],
+            [
+              "Closing the Loop",
+              "Handing out the \"Winner Giveaway\" coupons and promoting the next event.",
+              []
+            ],
+            [
+              "You Being You",
+              "Posting your schedule, tagging Belladonna on social media, etc.",
+              []
+            ]
+          ]
+        },
+        {
+          "title": "The Merch & Remix Upsell",
+          "desc": "Bonus module. Teaching hosts how to mention the artwork shop, wear the merch, and distribute the 15% off codes to winners.",
+          "keys": [
+            "merch",
+            "remix"
+          ],
+          "subs": []
+        },
+        {
+          "title": "The Certification Process",
+          "desc": "To graduate, a host must complete: the Quiz (a 30-question quiz after every module is finished), the \"Dry Run\" (a setup and intro in front of us), the Shadow Gig (attending one live event with an experienced host), and the \"Solo Launch\" (your first gig, monitored remotely or checked in on).",
+          "keys": [
+            "certificationprocess"
+          ],
+          "subs": []
+        }
       ],
       certification: [
         {title:"The Belladonna Brand & Ethics", desc:'The "Vibe" training. How we look, act, and represent.', keys:["brand","ethic"], subs:[
@@ -806,11 +1104,29 @@
       return cands[0].i;
     }
 
+    function subHasContent(s) {
+      return !!((s.blocks&&s.blocks.length)||(s.content&&String(s.content).trim())||(s.videos&&s.videos.length));
+    }
+
+    // Same sub-module if the titles match once numbering/punctuation is ignored,
+    // or one title contains the other (e.g. "Interaction Ethics" / "Interaction Ethics & Venue Relations").
+    function findSub(subs, title) {
+      const n = normTitle(title);
+      return subs.find(s=>{
+        const m = normTitle(s.title);
+        return m===n || (Math.min(m.length,n.length)>=8 && (m.includes(n)||n.includes(m)));
+      });
+    }
+
     function importCounts(om, targetIdx) {
-      if (targetIdx < 0) return {add:om.subs.length, have:0};
-      const have = new Set((modulesData[targetIdx].submodules||[]).map(s=>normTitle(s.title)));
-      const add = om.subs.filter(s=>!have.has(normTitle(s[0]))).length;
-      return {add, have:om.subs.length-add};
+      const subs = targetIdx<0 ? [] : (modulesData[targetIdx].submodules||[]);
+      let add=0, have=0, fill=0;
+      om.subs.forEach(([title,desc,blocks])=>{
+        const f = findSub(subs,title);
+        if (!f) add++;
+        else { have++; if (blocks&&blocks.length&&!subHasContent(f)) fill++; }
+      });
+      return {add,have,fill};
     }
 
     window.openImportOutline = function() {
@@ -836,7 +1152,7 @@
         <div style="background:var(--surface);border:1px solid var(--gold-border);border-radius:var(--radius-lg);width:100%;max-width:720px;max-height:88vh;display:flex;flex-direction:column;">
           <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);">
             <div style="font-family:var(--cinzel);font-size:14px;font-weight:600;letter-spacing:.06em;color:var(--text);">Import Outline — ${courseName}</div>
-            <div style="font-size:13px;color:var(--text3);font-family:var(--font);margin-top:6px;line-height:1.5;">Adds only what is missing. Nothing that already exists is changed or deleted. Check where each module will go, then import.</div>
+            <div style="font-size:13px;color:var(--text3);font-family:var(--font);margin-top:6px;line-height:1.5;">Adds what is missing, and fills in sub-modules that are completely empty. Anything that already has content is never changed or deleted. Check where each module will go, then import.</div>
           </div>
           <div style="padding:0 1.5rem;overflow-y:auto;flex:1;">${rows}</div>
           <div style="padding:1rem 1.5rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;">
@@ -854,10 +1170,10 @@
     window.updateImportRow = function(oi) {
       const om = OUTLINES[currentCourse][oi];
       const t = parseInt(document.getElementById(`imp-target-${oi}`).value);
-      const {add,have} = importCounts(om, t);
+      const {add,have,fill} = importCounts(om, t);
       document.getElementById(`imp-note-${oi}`).textContent =
         (t<0 ? "A new module will be created. " : "") +
-        (om.subs.length ? `${add} sub-module${add===1?"":"s"} will be added` + (have?`, ${have} already there.`:".") : "No sub-modules in this module.");
+        (om.subs.length ? `${add} sub-module${add===1?"":"s"} will be added` + (have?`, ${have} already there`:"") + (fill?`, ${fill} empty one${fill===1?"":"s"} will get its content filled in.`:".") : "No sub-modules in this module.");
     };
 
     window.runImportOutline = async function() {
@@ -869,7 +1185,8 @@
         let maxNum = 0;
         modulesData.forEach(m=>{ const mt=String(m.id).match(/^module_(\d{1,4})$/); if (mt) maxNum=Math.max(maxNum,parseInt(mt[1])); });
         let nextPos = modulesData.length;      // 0-based position for newly created modules
-        let createdMods = 0, createdSubs = 0;
+        let createdMods = 0, createdSubs = 0, filledSubs = 0;
+        const addedByMod = {};
 
         for (let oi=0; oi<outline.length; oi++) {
           const om = outline[oi];
@@ -887,20 +1204,32 @@
           } else {
             modId = modulesData[t].id; pos = t; existingSubs = modulesData[t].submodules||[];
           }
-          const have = new Set(existingSubs.map(s=>normTitle(s.title)));
-          let n = existingSubs.length;
-          for (const [title,desc] of om.subs) {
-            if (have.has(normTitle(title))) continue;
+          const subsNow = existingSubs.concat(addedByMod[modId]||[]);
+          let n = subsNow.length;
+          for (const [title,desc,blocks] of om.subs) {
+            const blocksArr = (blocks||[]).map(tx=>({type:"text",text:tx}));
+            const f = findSub(subsNow,title);
+            if (f) {
+              if (!f._added && blocksArr.length && !subHasContent(f)) {
+                const patch = {blocksJson:JSON.stringify(blocksArr)};
+                if (!f.description && desc) patch.description = desc;
+                await setDoc(getSubmoduleDocRef(modId,f.id),patch,{merge:true});
+                filledSubs++;
+              }
+              continue;
+            }
             n++;
             const subId = `sub_${Date.now()}_${oi}_${n}`;
             await setDoc(getSubmoduleDocRef(modId,subId),{
-              id:subId, order:`${pos+1}.${n}`, title, description:desc||"", bannerImage:"", blocksJson:"[]"
+              id:subId, order:`${pos+1}.${n}`, title, description:desc||"", bannerImage:"", blocksJson:JSON.stringify(blocksArr)
             });
+            subsNow.push({id:subId,title,_added:true});
             createdSubs++;
           }
+          addedByMod[modId] = subsNow.filter(x=>x._added);
         }
         document.getElementById("import-outline-overlay")?.remove();
-        showToast(`Imported ${createdMods} new module${createdMods===1?"":"s"} and ${createdSubs} sub-module${createdSubs===1?"":"s"}.`,"success");
+        showToast(`Imported ${createdMods} new module${createdMods===1?"":"s"} and ${createdSubs} sub-module${createdSubs===1?"":"s"}`+(filledSubs?`, and filled in ${filledSubs} empty sub-module${filledSubs===1?"":"s"}.`:"."),"success");
         await loadAllModules();
       } catch(e) {
         console.error(e);
@@ -1746,18 +2075,24 @@
 
     // ── PUBLIC VERIFY LIST (verify.html) ─────────────────────────────────────
     // verify.html has no login, so it reads a small public copy of each certified
-    // host: name, host ID, badge and a one-way hash of the email (never the email).
+    // host: name, DJ name, photo, host ID, badge, certified date and a one-way hash of the email (never the email).
     async function sha256Hex(str){
       const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));
       return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
     }
     async function publicCertFor(t){
       const name=String(t.name||"").trim();
+      const dj=String(t.djName||"").trim();
       const email=String(t.email||"").trim().toLowerCase();
+      const words=(name+" "+dj).toLowerCase().split(/\s+/).filter(Boolean);
       return {
         name,
         nameLower:name.toLowerCase(),
-        nameWords:name.toLowerCase().split(/\s+/).filter(Boolean),
+        djName:dj,
+        djLower:dj.toLowerCase(),
+        nameWords:[...new Set(words)],
+        photoUrl:String(t.photoUrl||"").trim(),
+        certifiedAt:t.certifiedAt||null,
         hostId:String(t.hostId||"").trim().toUpperCase(),
         emailHash:email?await sha256Hex(email):"",
         tier:t.tier||"certified_host"
@@ -1780,7 +2115,7 @@
           seen[t.id]=true;
           if(t.certified||t.tier){
             const want=await publicCertFor(t), h=have[t.id];
-            const same=h&&["name","hostId","emailHash","tier"].every(k=>h[k]===want[k]);
+            const same=h&&["name","djName","photoUrl","hostId","emailHash","tier"].every(k=>h[k]===want[k])&&((h.certifiedAt&&h.certifiedAt.seconds)||0)===((want.certifiedAt&&want.certifiedAt.seconds)||0);
             if(!same) await setDoc(doc(db,"publicCertifications",t.id),{...want,updatedAt:serverTimestamp()});
           } else if(have[t.id]){
             await deleteDoc(doc(db,"publicCertifications",t.id));
