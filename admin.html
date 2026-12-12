@@ -59,8 +59,8 @@
     .cs-num{font-family:var(--cinzel);font-size:10px;font-weight:600;color:var(--text3);width:22px;flex-shrink:0;text-align:center;}
     .cs-title{flex:1;font-family:var(--cinzel);font-size:11px;font-weight:600;letter-spacing:.03em;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
     .cs-title.active{color:var(--gold);}
-    .cs-chevron{font-size:10px;color:var(--text3);transition:transform .15s;flex-shrink:0;}
-    .cs-chevron.open{transform:rotate(180deg);}
+    .cs-chevron{font-size:10px;color:var(--text3);transition:transform .15s;flex-shrink:0;transform:rotate(90deg);}
+    .cs-chevron.open{transform:rotate(0deg);}
     .cs-mod-actions{display:flex;gap:4px;flex-shrink:0;}
     .cs-icon-btn{background:none;border:none;color:var(--text3);font-size:11px;cursor:pointer;padding:2px 4px;border-radius:4px;transition:all .15s;line-height:1;}
     .cs-icon-btn:hover{color:var(--gold);background:var(--gold-dim);}
@@ -201,6 +201,13 @@
               <div>
                 <div style="font-family:var(--cinzel);font-size:12px;font-weight:600;color:var(--text);letter-spacing:.04em;">Add Quiz</div>
                 <div style="font-size:11px;color:var(--text3);font-family:var(--font);margin-top:2px;">30 random questions from bank</div>
+              </div>
+            </button>
+            <button onclick="openImportOutline()" style="display:flex;align-items:center;gap:10px;width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;cursor:pointer;margin-top:8px;text-align:left;transition:border-color .15s;" onmouseover="this.style.borderColor='var(--gold-border)'" onmouseout="this.style.borderColor='var(--border)'">
+              <span style="font-size:18px;">📋</span>
+              <div>
+                <div style="font-family:var(--cinzel);font-size:12px;font-weight:600;color:var(--text);letter-spacing:.04em;">Import Outline</div>
+                <div style="font-size:11px;color:var(--text3);font-family:var(--font);margin-top:2px;">Add missing modules &amp; sub-modules</div>
               </div>
             </button>
             <button onclick="document.getElementById('add-module-menu').style.display='none'" style="margin-top:10px;width:100%;background:none;border:none;cursor:pointer;font-family:var(--cinzel);font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);padding:4px;">Cancel</button>
@@ -438,30 +445,39 @@
       renderSidebar();
     }
 
+    async function getSortedDocs(ref) {
+      try {
+        const snap = await getDocs(ref);
+        return snap.docs.slice().sort((x,y)=>String(x.data().order ?? "").localeCompare(String(y.data().order ?? ""), undefined, {numeric:true}));
+      } catch(e) { return []; }
+    }
+
     async function loadModuleSubdata(m) {
-      const [vidSnap,queSnap,subSnap] = await Promise.all([
-        getDocs(query(getSubcollectionRef(m.id,"videos"),orderBy("order"))).catch(()=>({docs:[]})),
-        getDocs(query(getSubcollectionRef(m.id,"questions"),orderBy("order"))).catch(()=>({docs:[]})),
-        getDocs(query(getSubcollectionRef(m.id,"submodules"),orderBy("order"))).catch(()=>({docs:[]})),
+      const [vidDocs,queDocs,subDocs] = await Promise.all([
+        getSortedDocs(getSubcollectionRef(m.id,"videos")),
+        getSortedDocs(getSubcollectionRef(m.id,"questions")),
+        getSortedDocs(getSubcollectionRef(m.id,"submodules")),
       ]);
-      m.videos = vidSnap.docs.map(d=>({id:d.id,...d.data()}));
-      m.questions = queSnap.docs.map(d=>({id:d.id,...d.data()}));
+      m.videos = vidDocs.map(d=>({id:d.id,...d.data()}));
+      m.questions = queDocs.map(d=>({id:d.id,...d.data()}));
       m.contentBlocks = (m.content||"").split("\n\n").filter(b=>b.trim()).map((b,i)=>({tempId:`b${i}`,text:b.trim()}));
-      m.submodules = await Promise.all(subSnap.docs.map(async sd=>{
+      m.submodules = await Promise.all(subDocs.map(async sd=>{
         const sub={id:sd.id,...sd.data()};
-        const [svSnap,siSnap]=await Promise.all([
-          getDocs(query(collection(db,"training_modules",m.id,"submodules",sd.id,"videos"),orderBy("order"))).catch(()=>({docs:[]})),
-          getDocs(query(collection(db,"training_modules",m.id,"submodules",sd.id,"images"),orderBy("order"))).catch(()=>({docs:[]})),
+        const subRef = getSubmoduleDocRef(m.id,sd.id);
+        const [svDocs,siDocs,ssDocs]=await Promise.all([
+          getSortedDocs(collection(subRef,"videos")),
+          getSortedDocs(collection(subRef,"images")),
+          getSortedDocs(collection(subRef,"subsections")),
         ]);
-        sub.videos=svSnap.docs.map(v=>({id:v.id,...v.data()}));
-        sub.images=siSnap.docs.map(i=>({id:i.id,...i.data()}));
+        sub.videos=svDocs.map(v=>({id:v.id,...v.data()}));
+        sub.images=siDocs.map(i=>({id:i.id,...i.data()}));
         // Load subsections (sub-sub-modules)
-        const ssSnap = await getDocs(query(collection(db,"training_modules",m.id,"submodules",sd.id,"subsections"),orderBy("order"))).catch(()=>({docs:[]}));
-        sub.subsections = await Promise.all(ssSnap.docs.map(async ss => {
+        sub.subsections = await Promise.all(ssDocs.map(async ss => {
           const ssData={id:ss.id,...ss.data()};
+          const ssRef = doc(collection(subRef,"subsections"),ss.id);
           const [ssVids,ssImgs]=await Promise.all([
-            getDocs(collection(db,"training_modules",m.id,"submodules",sd.id,"subsections",ss.id,"videos")).catch(()=>({docs:[]})),
-            getDocs(collection(db,"training_modules",m.id,"submodules",sd.id,"subsections",ss.id,"images")).catch(()=>({docs:[]})),
+            getDocs(collection(ssRef,"videos")).catch(()=>({docs:[]})),
+            getDocs(collection(ssRef,"images")).catch(()=>({docs:[]})),
           ]);
           ssData.videos=ssVids.docs.map(v=>({id:v.id,...v.data()}));
           ssData.images=ssImgs.docs.map(i=>({id:i.id,...i.data()}));
@@ -710,6 +726,189 @@
       showToast(`New ${type==="quiz"?"quiz":"module"} added — fill in details and save.`,"info");
     };
 
+
+    // ── Import outline (adds only what is missing; never edits or deletes) ──────
+    const OUTLINES = {
+      academy: [
+        {title:"The Belladonna Brand & Ethics", desc:'The "Vibe" training. How we look, act, and represent.', keys:["brand","ethic"], subs:[
+          ["Our Identity",""],
+          ["Dress Code & Lanyards",'The importance of the "Uniform" and brand visibility.'],
+          ["Interaction Ethics",'How to be the "Life of the Party" without being unprofessional.']]},
+        {title:"Hardware, Software & The Belladonna Laptop", desc:"The technical foundation. If the tech fails, the gig fails.", keys:["hardware","laptop"], subs:[
+          ["Inventory Management","Checking your gear (Numbered laptop, bag, cables, QR cards)."],
+          ["Setup & Teardown","The 20-minute efficient setup."],
+          ["Software Deep-Dive","Navigating the Karaoke, Bingo, and Trivia apps."],
+          ["Troubleshooting 101","What to do when the Wi-Fi dies or the audio clips."],
+          ["Host Hub Sign In/Out","Signing in and out on the Host Hub. What to put in the host hub sign out for problems that arise."]]},
+        {title:"Basic Sound", desc:"", keys:["sound"], subs:[
+          ["Signal Flow","Understanding Gain→EQ→Volume."],
+          ["Mixing for the Room",'Adjusting for "dead spots" or "echoey" halls.'],
+          ["Vocal Processing","How to make even a bad singer sound decent through the board."]]},
+        {title:"Karaoke Mastery", desc:'Moving beyond just pressing "play."', keys:["karaoke"], subs:[
+          ["Rotation Management","How to keep the flow fair and the energy high."],
+          ['The "Hype" Intro',"Introducing singers like they are rockstars."],
+          ['Managing the "Drunk & Rowdy"',"How to take the mic back gracefully."]]},
+        {title:"Bingo & Trivia Logistics", desc:"Precision and pacing.", keys:["bingo","trivia"], subs:[
+          ["The Filing System","Organizing cards, daubers, and winners' prizes."],
+          ["Pacing the Game","Not too fast (people miss songs) and not too slow (people get bored)."],
+          ["Answer Sheet Protocol","Collecting, grading, and announcing trivia scores."]]},
+        {title:'Marketing & "The Hustle"', desc:"How the host helps the business grow.", keys:["marketing","hustle"], subs:[
+          ["The QR Strategy",'When and how to pass out the "Follow Us" and "Testimonial" cards.'],
+          ["Content Capture",'How to take a "Belladonna Style" photo/video for social media.'],
+          ["Closing the Loop",'Handing out the "Winner Giveaway" coupons and promoting the next event.'],
+          ["You Being You","Posting your schedule, tagging Belladonna on social media, etc."]]},
+        {title:"The Merch & Remix Upsell", desc:"Bonus module. Teaching hosts how to mention the artwork shop, wear the merch, and distribute the 15% off codes to winners.", keys:["merch","remix"], subs:[]},
+      ],
+      certification: [
+        {title:"The Belladonna Brand & Ethics", desc:'The "Vibe" training. How we look, act, and represent.', keys:["brand","ethic"], subs:[
+          ["Our Identity",""],
+          ["Dress Code","The importance of professionalism when you dress."],
+          ["Interaction Ethics",'How to be the "Life of the Party" without being unprofessional.']]},
+        {title:"Hardware, Software & The Belladonna Laptop", desc:"The technical foundation. If the tech fails, the gig fails.", keys:["hardware","laptop"], subs:[
+          ["Inventory Management","What You'll Need (Laptop, bag, cables, mics, speakers)."],
+          ["Setup & Teardown","The 20-minute efficient setup."],
+          ["Software Options","Navigating the Karaoke, Bingo, and Trivia app options."],
+          ["Troubleshooting 101","What to do when the Wi-Fi dies or the audio clips."]]},
+        {title:"Basic Sound", desc:"", keys:["sound"], subs:[
+          ["Signal Flow","Understanding Gain→EQ→Volume."],
+          ["Mixing for the Room",'Adjusting for "dead spots" or "echoey" halls.'],
+          ["Vocal Processing","How to make even a bad singer sound decent through the board."]]},
+        {title:"Karaoke Mastery", desc:'Moving beyond just pressing "play."', keys:["karaoke"], subs:[
+          ["Rotation Management","How to keep the flow fair and the energy high."],
+          ['The "Hype" Intro',"Introducing singers like they are rockstars."],
+          ['Managing the "Drunk & Rowdy"',"How to take the mic back gracefully."]]},
+        {title:"Bingo & Trivia Logistics", desc:"Precision and pacing.", keys:["bingo","trivia"], subs:[
+          ["The Filing System","Organizing cards, daubers, and winners' prizes."],
+          ["Pacing the Game","Not too fast (people miss songs) and not too slow (people get bored)."],
+          ["Answer Sheet Protocol","Collecting, grading, and announcing trivia scores."]]},
+        {title:'Marketing & "The Hustle"', desc:"How the host helps the business grow.", keys:["marketing","hustle"], subs:[
+          ["The QR Strategy",'When and how to pass out the "Follow Us" and "Testimonial" cards.'],
+          ["Content Capture",'How to take a "Belladonna Style" photo/video for social media, make sure to hashtag #BelladonnaCertified.'],
+          ["Closing the Loop","Handing out the \"Winner Giveaway\" coupons and promoting your next event."]]},
+        {title:"The Merch & Remix Upsell", desc:"Bonus module. Teaching hosts how to mention the artwork shop, wear the merch, and distribute the 15% off codes to winners.", keys:["merch","remix"], subs:[]},
+      ]
+    };
+
+    function normTitle(s) {
+      return String(s||"").toLowerCase().replace(/^\s*(module\s*)?\d+(\.\d+)?\s*[—–\-:.]*\s*/,"").replace(/[^a-z0-9]/g,"");
+    }
+
+    function guessTarget(om) {
+      const cands = modulesData.map((m,i)=>({m,i})).filter(({m})=>m.moduleType!=="quiz" && om.keys.some(k=>normTitle(m.title).includes(k)));
+      if (!cands.length) return -1;
+      cands.sort((x,y)=>{
+        const sx=(x.m.submodules||[]).length, sy=(y.m.submodules||[]).length;
+        if (sx!==sy) return sy-sx;
+        const px=/^\s*module\s*\d/i.test(x.m.title||"")?1:0, py=/^\s*module\s*\d/i.test(y.m.title||"")?1:0;
+        if (px!==py) return px-py;
+        return x.i-y.i;
+      });
+      return cands[0].i;
+    }
+
+    function importCounts(om, targetIdx) {
+      if (targetIdx < 0) return {add:om.subs.length, have:0};
+      const have = new Set((modulesData[targetIdx].submodules||[]).map(s=>normTitle(s.title)));
+      const add = om.subs.filter(s=>!have.has(normTitle(s[0]))).length;
+      return {add, have:om.subs.length-add};
+    }
+
+    window.openImportOutline = function() {
+      document.getElementById("add-module-menu").style.display = "none";
+      document.removeEventListener("click", closeMenuOnOutside);
+      const outline = OUTLINES[currentCourse];
+      if (!outline) { showToast("There is no saved outline for this course.","info"); return; }
+      const courseName = document.getElementById("course-selector")?.selectedOptions?.[0]?.textContent || currentCourse;
+
+      const overlay = document.createElement("div");
+      overlay.id = "import-outline-overlay";
+      overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:600;display:flex;align-items:center;justify-content:center;padding:1rem;";
+      const opts = modulesData.map((m,i)=>m.moduleType==="quiz"?"":`<option value="${i}">${(m.title||"Untitled").replace(/</g,"&lt;")} — ${(m.submodules||[]).length} sub-modules (${m.id})</option>`).join("");
+      const rows = outline.map((om,oi)=>`
+        <div style="padding:12px 0;border-bottom:1px solid var(--border);">
+          <div style="font-family:var(--cinzel);font-size:12px;font-weight:600;color:var(--gold);letter-spacing:.04em;margin-bottom:6px;">${oi+1}. ${om.title.replace(/</g,"&lt;")}</div>
+          <select id="imp-target-${oi}" onchange="updateImportRow(${oi})" style="width:100%;margin-bottom:6px;">
+            <option value="-1">＋ Create as a new module</option>${opts}
+          </select>
+          <div id="imp-note-${oi}" style="font-size:12px;color:var(--text3);font-family:var(--font);"></div>
+        </div>`).join("");
+      overlay.innerHTML = `
+        <div style="background:var(--surface);border:1px solid var(--gold-border);border-radius:var(--radius-lg);width:100%;max-width:720px;max-height:88vh;display:flex;flex-direction:column;">
+          <div style="padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);">
+            <div style="font-family:var(--cinzel);font-size:14px;font-weight:600;letter-spacing:.06em;color:var(--text);">Import Outline — ${courseName}</div>
+            <div style="font-size:13px;color:var(--text3);font-family:var(--font);margin-top:6px;line-height:1.5;">Adds only what is missing. Nothing that already exists is changed or deleted. Check where each module will go, then import.</div>
+          </div>
+          <div style="padding:0 1.5rem;overflow-y:auto;flex:1;">${rows}</div>
+          <div style="padding:1rem 1.5rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px;">
+            <button class="btn btn-ghost" onclick="document.getElementById('import-outline-overlay').remove()">Cancel</button>
+            <button class="btn btn-primary" id="import-outline-btn" onclick="runImportOutline()">Import</button>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+      outline.forEach((om,oi)=>{
+        document.getElementById(`imp-target-${oi}`).value = String(guessTarget(om));
+        updateImportRow(oi);
+      });
+    };
+
+    window.updateImportRow = function(oi) {
+      const om = OUTLINES[currentCourse][oi];
+      const t = parseInt(document.getElementById(`imp-target-${oi}`).value);
+      const {add,have} = importCounts(om, t);
+      document.getElementById(`imp-note-${oi}`).textContent =
+        (t<0 ? "A new module will be created. " : "") +
+        (om.subs.length ? `${add} sub-module${add===1?"":"s"} will be added` + (have?`, ${have} already there.`:".") : "No sub-modules in this module.");
+    };
+
+    window.runImportOutline = async function() {
+      const outline = OUTLINES[currentCourse];
+      const btn = document.getElementById("import-outline-btn");
+      btn.textContent = "Importing..."; btn.disabled = true;
+      try {
+        // Clean new module ids: module_N where N is above every existing module_N
+        let maxNum = 0;
+        modulesData.forEach(m=>{ const mt=String(m.id).match(/^module_(\d{1,4})$/); if (mt) maxNum=Math.max(maxNum,parseInt(mt[1])); });
+        let nextPos = modulesData.length;      // 0-based position for newly created modules
+        let createdMods = 0, createdSubs = 0;
+
+        for (let oi=0; oi<outline.length; oi++) {
+          const om = outline[oi];
+          let t = parseInt(document.getElementById(`imp-target-${oi}`).value);
+          let modId, pos, existingSubs = [];
+          if (t < 0) {
+            maxNum++;
+            modId = `module_${maxNum}`;
+            pos = nextPos++;
+            await setDoc(getModuleDocRef(modId),{
+              id:modId, order:pos+1, title:om.title, description:om.desc||"", content:"", bannerImage:"",
+              moduleType:"regular", passingScore:4, totalQuestions:5
+            });
+            createdMods++;
+          } else {
+            modId = modulesData[t].id; pos = t; existingSubs = modulesData[t].submodules||[];
+          }
+          const have = new Set(existingSubs.map(s=>normTitle(s.title)));
+          let n = existingSubs.length;
+          for (const [title,desc] of om.subs) {
+            if (have.has(normTitle(title))) continue;
+            n++;
+            const subId = `sub_${Date.now()}_${oi}_${n}`;
+            await setDoc(getSubmoduleDocRef(modId,subId),{
+              id:subId, order:`${pos+1}.${n}`, title, description:desc||"", bannerImage:"", blocksJson:"[]"
+            });
+            createdSubs++;
+          }
+        }
+        document.getElementById("import-outline-overlay")?.remove();
+        showToast(`Imported ${createdMods} new module${createdMods===1?"":"s"} and ${createdSubs} sub-module${createdSubs===1?"":"s"}.`,"success");
+        await loadAllModules();
+      } catch(e) {
+        console.error(e);
+        btn.textContent = "Import"; btn.disabled = false;
+        showToast("Import failed: "+e.message,"error");
+      }
+    };
+
     // Keep old addModule as alias
     window.addModule = function() { showAddModuleMenu(); };
 
@@ -727,8 +926,8 @@
         try {
           const subSnap = await getDocs(getSubmoduleCollRef(mod.id));
           for (const sd of subSnap.docs) {
-            const svSnap=await getDocs(collection(db,"training_modules",mod.id,"submodules",sd.id,"videos"));
-            const siSnap=await getDocs(collection(db,"training_modules",mod.id,"submodules",sd.id,"images"));
+            const svSnap=await getDocs(collection(sd.ref,"videos"));
+            const siSnap=await getDocs(collection(sd.ref,"images"));
             await Promise.all([...svSnap.docs,...siSnap.docs].map(d=>deleteDoc(d.ref)));
             await deleteDoc(sd.ref);
           }
@@ -785,8 +984,8 @@
       if (!sub._new) {
         try {
           const mod = modulesData[mi];
-          const svSnap=await getDocs(collection(db,"training_modules",mod.id,"submodules",sub.id,"videos"));
-          const siSnap=await getDocs(collection(db,"training_modules",mod.id,"submodules",sub.id,"images"));
+          const svSnap=await getDocs(collection(getSubmoduleDocRef(mod.id,sub.id),"videos"));
+          const siSnap=await getDocs(collection(getSubmoduleDocRef(mod.id,sub.id),"images"));
           await Promise.all([...svSnap.docs,...siSnap.docs].map(d=>deleteDoc(d.ref)));
           await deleteDoc(getSubmoduleDocRef(mod.id,sub.id));
         } catch(e){ showToast("Error deleting.","error"); return; }
@@ -1447,22 +1646,24 @@
         await Promise.all(imageBlocks.map((img,i)=>setDoc(doc(collection(getSubmoduleDocRef(mod.id,sub.id),"images"),`img_${i+1}`),{id:`img_${i+1}`,order:i+1,url:img.url||"",caption:img.caption||""})));
 
         // Save subsections (sub-sub-modules)
-        const oldSS=await getDocs(collection(db,"training_modules",mod.id,"submodules",sub.id,"subsections"));
+        const subRefForSS = getSubmoduleDocRef(mod.id,sub.id);
+        const oldSS=await getDocs(collection(subRefForSS,"subsections"));
         await Promise.all(oldSS.docs.map(d=>deleteDoc(d.ref)));
         await Promise.all((sub.subsections||[]).map(async (ss,ssi)=>{
           const ssContent=(ss.contentBlocks||[]).map(b=>b.text||"").filter(t=>t).join("\n\n");
-          await setDoc(doc(db,"training_modules",mod.id,"submodules",sub.id,"subsections",ss.id||`ss_${ssi+1}`),{
+          await setDoc(doc(collection(subRefForSS,"subsections"),ss.id||`ss_${ssi+1}`),{
             id:ss.id||`ss_${ssi+1}`,order:ss.order||"",title:ss.title||"",
             description:ss.description||"",content:ssContent,bannerImage:ss.bannerImage||""
           });
           // Save subsection videos
-          const oldSSV=await getDocs(collection(db,"training_modules",mod.id,"submodules",sub.id,"subsections",ss.id,"videos"));
+          const ssRef = doc(collection(subRefForSS,"subsections"),ss.id||`ss_${ssi+1}`);
+          const oldSSV=await getDocs(collection(ssRef,"videos"));
           await Promise.all(oldSSV.docs.map(d=>deleteDoc(d.ref)));
-          await Promise.all((ss.videos||[]).map((v,vi)=>setDoc(doc(db,"training_modules",mod.id,"submodules",sub.id,"subsections",ss.id,"videos",v.id||`ssv_${vi+1}`),{id:v.id||`ssv_${vi+1}`,order:vi+1,title:v.title||"",youtubeId:v.youtubeId||""})));
+          await Promise.all((ss.videos||[]).map((v,vi)=>setDoc(doc(collection(ssRef,"videos"),v.id||`ssv_${vi+1}`),{id:v.id||`ssv_${vi+1}`,order:vi+1,title:v.title||"",youtubeId:v.youtubeId||""})));
           // Save subsection images
-          const oldSSI=await getDocs(collection(db,"training_modules",mod.id,"submodules",sub.id,"subsections",ss.id,"images"));
+          const oldSSI=await getDocs(collection(ssRef,"images"));
           await Promise.all(oldSSI.docs.map(d=>deleteDoc(d.ref)));
-          await Promise.all((ss.images||[]).map((img,ii)=>setDoc(doc(db,"training_modules",mod.id,"submodules",sub.id,"subsections",ss.id,"images",img.id||`ssi_${ii+1}`),{id:img.id||`ssi_${ii+1}`,order:ii+1,url:img.url||"",caption:img.caption||""})));
+          await Promise.all((ss.images||[]).map((img,ii)=>setDoc(doc(collection(ssRef,"images"),img.id||`ssi_${ii+1}`),{id:img.id||`ssi_${ii+1}`,order:ii+1,url:img.url||"",caption:img.caption||""})));
         }));
 
         sub._new=false;
@@ -1540,6 +1741,53 @@
         const p={};snap.forEach(d=>{p[d.id]=d.data();});progressMap[u.id]=p;
       }));
       renderStats();renderTrainees();
+      syncAllPublicCerts();
+    }
+
+    // ── PUBLIC VERIFY LIST (verify.html) ─────────────────────────────────────
+    // verify.html has no login, so it reads a small public copy of each certified
+    // host: name, host ID, badge and a one-way hash of the email (never the email).
+    async function sha256Hex(str){
+      const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str));
+      return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+    }
+    async function publicCertFor(t){
+      const name=String(t.name||"").trim();
+      const email=String(t.email||"").trim().toLowerCase();
+      return {
+        name,
+        nameLower:name.toLowerCase(),
+        nameWords:name.toLowerCase().split(/\s+/).filter(Boolean),
+        hostId:String(t.hostId||"").trim().toUpperCase(),
+        emailHash:email?await sha256Hex(email):"",
+        tier:t.tier||"certified_host"
+      };
+    }
+    async function syncPublicCert(uid){
+      const t=allTrainees.find(x=>x.id===uid); if(!t) return;
+      try{
+        const ref=doc(db,"publicCertifications",uid);
+        if(!(t.certified||t.tier)){ await deleteDoc(ref); return; }
+        await setDoc(ref,{...(await publicCertFor(t)),updatedAt:serverTimestamp()});
+      }catch(e){ console.warn("Verify list sync failed",e); }
+    }
+    async function syncAllPublicCerts(){
+      try{
+        const snap=await getDocs(collection(db,"publicCertifications"));
+        const have={}; snap.forEach(d=>{have[d.id]=d.data();});
+        const seen={};
+        for(const t of allTrainees){
+          seen[t.id]=true;
+          if(t.certified||t.tier){
+            const want=await publicCertFor(t), h=have[t.id];
+            const same=h&&["name","hostId","emailHash","tier"].every(k=>h[k]===want[k]);
+            if(!same) await setDoc(doc(db,"publicCertifications",t.id),{...want,updatedAt:serverTimestamp()});
+          } else if(have[t.id]){
+            await deleteDoc(doc(db,"publicCertifications",t.id));
+          }
+        }
+        for(const id of Object.keys(have)){ if(!seen[id]) await deleteDoc(doc(db,"publicCertifications",id)); }
+      }catch(e){ console.warn("Verify list sync failed",e); }
     }
 
     function countPassed(prog){return Object.values(prog||{}).filter(p=>p.status==="passed").length;}
@@ -1704,8 +1952,8 @@
     };
 
     window.toggleTrainee=function(uid){const d=document.getElementById(`detail-${uid}`),c=document.getElementById(`chev-${uid}`),h=d.previousElementSibling,o=d.classList.contains("open");d.classList.toggle("open",!o);c.classList.toggle("open",!o);h.classList.toggle("expanded",!o);};
-    window.handleSignOff=async function(uid,sk,dk){try{await adminSignOffFn({traineeUid:uid,stepKey:sk,dateKey:dk});const s=await getDoc(doc(db,"training_certifications",uid));certMap[uid]=s.exists()?s.data():{};const u=await getDoc(doc(db,"users",uid));if(u.data()?.certified){const t=allTrainees.find(t=>t.id===uid);if(t)t.certified=true;showToast(`${t?.name} is Certified!`,"success");}else{showToast("Sign-off recorded.","success");}document.getElementById(`detail-${uid}`).innerHTML=buildDetail(allTrainees.find(t=>t.id===uid),certMap[uid]||{});}catch(e){showToast("Sign-off failed.","error");}};
-    window.handleRevoke=async function(uid,sk,dk){if(!confirm("Revoke?"))return;try{await revokeSignOffFn({traineeUid:uid,stepKey:sk,dateKey:dk});const s=await getDoc(doc(db,"training_certifications",uid));certMap[uid]=s.exists()?s.data():{};const t=allTrainees.find(t=>t.id===uid);if(t)t.certified=false;showToast("Revoked.","info");document.getElementById(`detail-${uid}`).innerHTML=buildDetail(t,certMap[uid]||{});}catch(e){showToast("Failed.","error");}};
+    window.handleSignOff=async function(uid,sk,dk){try{await adminSignOffFn({traineeUid:uid,stepKey:sk,dateKey:dk});const s=await getDoc(doc(db,"training_certifications",uid));certMap[uid]=s.exists()?s.data():{};const u=await getDoc(doc(db,"users",uid));if(u.data()?.certified){const t=allTrainees.find(t=>t.id===uid);if(t)t.certified=true;showToast(`${t?.name} is Certified!`,"success");}else{showToast("Sign-off recorded.","success");}syncPublicCert(uid);document.getElementById(`detail-${uid}`).innerHTML=buildDetail(allTrainees.find(t=>t.id===uid),certMap[uid]||{});}catch(e){showToast("Sign-off failed.","error");}};
+    window.handleRevoke=async function(uid,sk,dk){if(!confirm("Revoke?"))return;try{await revokeSignOffFn({traineeUid:uid,stepKey:sk,dateKey:dk});const s=await getDoc(doc(db,"training_certifications",uid));certMap[uid]=s.exists()?s.data():{};const t=allTrainees.find(t=>t.id===uid);if(t)t.certified=false;syncPublicCert(uid);showToast("Revoked.","info");document.getElementById(`detail-${uid}`).innerHTML=buildDetail(t,certMap[uid]||{});}catch(e){showToast("Failed.","error");}};
 
     window.saveProfile = async function(uid) {
       const djName = document.getElementById(`djname-${uid}`)?.value.trim()||"";
@@ -1714,7 +1962,7 @@
       try {
         await setDoc(doc(db,"users",uid),{djName,photoUrl,tier},{merge:true});
         const t=allTrainees.find(t=>t.id===uid);
-        if(t){t.djName=djName;t.photoUrl=photoUrl;t.tier=tier;}
+        if(t){t.djName=djName;t.photoUrl=photoUrl;t.tier=tier;}syncPublicCert(uid);
         showToast("Profile saved.","success");
         document.getElementById(`detail-${uid}`).innerHTML=buildDetail(t,certMap[uid]||{});
       } catch(e){showToast("Save failed: "+e.message,"error");}
@@ -1729,6 +1977,7 @@
         await Promise.all(progSnap.docs.map(d=>deleteDoc(d.ref)));
         await deleteDoc(doc(db,"training_certifications",uid)).catch(()=>{});
         await deleteDoc(doc(db,"users",uid));
+        await deleteDoc(doc(db,"publicCertifications",uid)).catch(()=>{});
         const idx=allTrainees.findIndex(t=>t.id===uid);
         if(idx!==-1)allTrainees.splice(idx,1);
         delete progressMap[uid];delete certMap[uid];
@@ -1746,6 +1995,7 @@
         await setDoc(doc(db,"users",uid),{djName,photoUrl,tier},{merge:true});
         const t = allTrainees.find(t=>t.id===uid);
         if (t) { t.djName=djName; t.photoUrl=photoUrl; t.tier=tier; }
+        syncPublicCert(uid);
         showToast("Profile saved.","success");
         document.getElementById(`detail-${uid}`).innerHTML=buildDetail(t,certMap[uid]||{});
       } catch(e) { showToast("Save failed: "+e.message,"error"); }
@@ -1760,6 +2010,7 @@
         await Promise.all(progSnap.docs.map(d=>deleteDoc(d.ref)));
         await deleteDoc(doc(db,"training_certifications",uid)).catch(()=>{});
         await deleteDoc(doc(db,"users",uid));
+        await deleteDoc(doc(db,"publicCertifications",uid)).catch(()=>{});
         const idx = allTrainees.findIndex(t=>t.id===uid);
         if (idx !== -1) allTrainees.splice(idx,1);
         delete progressMap[uid]; delete certMap[uid];
