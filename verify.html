@@ -16,7 +16,7 @@
     .search-row button { flex-shrink:0; }
 
     /* Result card */
-    .host-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; margin-top:2rem; }
+    .host-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; margin-top:1.25rem; }
     .host-card-top { display:flex; align-items:center; gap:1.5rem; padding:1.5rem; }
     .host-photo { width:80px; height:80px; border-radius:50%; object-fit:cover; border:2px solid var(--border2); flex-shrink:0; background:var(--surface2); display:flex; align-items:center; justify-content:center; font-family:var(--cinzel); font-size:24px; color:var(--text3); }
     .host-photo img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
@@ -30,10 +30,6 @@
     .tier-bronze { background:#1a1208; border-color:#cd7f32; color:#cd7f32; }
     .tier-silver { background:#111418; border-color:#a8b2be; color:#a8b2be; }
     .tier-gold   { background:#1a1508; border-color:#c9a84c; color:#c9a84c; }
-    .tier-none   { background:var(--surface2); border-color:var(--border2); color:var(--text3); }
-    .tier-check-bronze { color:#cd7f32; font-size:16px; }
-    .tier-check-silver { color:#a8b2be; font-size:16px; }
-    .tier-check-gold   { color:#c9a84c; font-size:16px; }
 
     /* States */
     .not-found { text-align:center; padding:3rem 1rem; }
@@ -42,11 +38,11 @@
     @media(max-width:600px){
       .verify-hero{padding:2rem 1rem 1.5rem;}
       .verify-body{padding:1.5rem 1rem 3rem;}
-      .host-card-top{flex-direction:column;align-items:flex-start;gap:1rem;}
-      .host-photo{width:64px;height:64px;font-size:18px;}
-      .host-card-bottom{flex-direction:column;gap:6px;}
       .search-row{flex-direction:column;}
       .search-row button{width:100%;}
+      .host-card-top{flex-direction:column;align-items:flex-start;gap:1rem;}
+      .host-photo{width:64px;height:64px;font-size:18px;}
+      .host-card-bottom{flex-direction:column;align-items:flex-start;gap:6px;}
       .tier-badge{font-size:10px;padding:5px 10px;}
     }
   </style>
@@ -55,24 +51,22 @@
   <div class="verify-wrap">
     <!-- Header -->
     <div class="verify-hero">
-      <a href="dashboard.html" style="text-decoration:none;">
-        <div style="font-family:var(--display);font-size:2rem;letter-spacing:.1em;background:linear-gradient(135deg,#c9a84c,#f5df90,#c9a84c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px;">BELLADONNA</div>
-        <div style="font-family:var(--cinzel);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--text3);">Host Academy</div>
-      </a>
+      <div style="font-family:var(--display);font-size:2rem;letter-spacing:.1em;background:linear-gradient(135deg,#c9a84c,#f5df90,#c9a84c);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px;">BELLADONNA</div>
+      <div style="font-family:var(--cinzel);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--text3);">Host Academy</div>
       <div class="ornament" style="margin:1.5rem auto;max-width:200px;"><div class="ornament-line"></div><div class="ornament-diamond"></div><div class="ornament-line"></div></div>
       <h1 style="font-family:var(--cinzel);font-size:1.4rem;letter-spacing:.08em;color:var(--text);margin-bottom:8px;">Host Verification</h1>
-      <p style="font-family:var(--serif);font-style:italic;color:var(--text2);font-size:15px;">Look up a certified Belladonna host by name or DJ name.</p>
+      <p style="font-family:var(--serif);font-style:italic;color:var(--text2);font-size:15px;">Look up a Belladonna host by name, DJ name, Host ID or email.</p>
     </div>
 
     <div class="verify-body">
       <!-- Search -->
       <div>
-        <label style="font-family:var(--cinzel);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);">Name or DJ name</label>
+        <label for="search-input" style="font-family:var(--cinzel);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);">Name, DJ name, Host ID or email</label>
         <div class="search-row">
-          <input type="text" id="search-input" placeholder="e.g. Jordan Smith or DJ Midnight" autocomplete="off"/>
+          <input type="text" id="search-input" autocomplete="off"/>
           <button class="btn btn-primary" onclick="doSearch()">Look up</button>
         </div>
-        <p style="font-size:12px;color:var(--text3);font-family:var(--font);margin-top:8px;font-style:normal;">Search is not case-sensitive.</p>
+        <p style="font-size:12px;color:var(--text3);font-family:var(--font);margin-top:8px;font-style:normal;">Search is not case-sensitive. To search by last name, type the full last name (same for DJ names). To search by email, type the full email.</p>
       </div>
 
       <!-- Result area -->
@@ -101,7 +95,7 @@
 
   <script type="module">
     import { db } from "./firebase-init.js";
-    import { collection, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { collection, getDocs, query, where, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     const TIERS = {
       "audio_alchemist": { label:"Audio Alchemist", cls:"tier-gold",   icon:"✦" },
@@ -109,30 +103,62 @@
       "certified_host":  { label:"Certified Host",  cls:"tier-bronze", icon:"✦" },
     };
 
+    function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+    async function sha256Hex(str){
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
+    }
+
+    // BD-123, bd123, BD 123 -> BD-123
+    function normHostId(raw){
+      const m = String(raw).trim().toUpperCase().match(/^BD[-\s]?(\d+)$/);
+      return m ? "BD-"+m[1] : String(raw).trim().toUpperCase();
+    }
+
     window.doSearch = async function() {
-      const q = document.getElementById("search-input").value.trim().toLowerCase();
+      const raw = document.getElementById("search-input").value.trim();
+      const q = raw.toLowerCase();
       const area = document.getElementById("result-area");
       if (!q) return;
 
       area.innerHTML = `<div class="searching"><div class="spinner" style="margin:0 auto;"></div><p style="margin-top:1rem;font-family:var(--serif);font-style:italic;color:var(--text3);">Searching...</p></div>`;
 
       try {
-        const snap = await getDocs(collection(db,"users"));
-        const results = [];
-        snap.forEach(d => {
-          const u = d.data();
-          if (u.role === "admin") return;
-          if (!u.certified && !u.tier) return; // only show certified hosts
-          const nameMatch = (u.name||"").toLowerCase().includes(q);
-          const djMatch = (u.djName||"").toLowerCase().includes(q);
-          if (nameMatch || djMatch) results.push({id:d.id,...u});
-        });
+        const col = collection(db,"publicCertifications");
+        const queries = [];
+        const hostId = normHostId(raw);
+        let words = [];
+
+        if (q.includes("@")) {
+          queries.push(query(col, where("emailHash","==",await sha256Hex(q)), limit(10)));
+        } else {
+          words = q.split(/\s+/).filter(Boolean);
+          queries.push(query(col, where("hostId","==",hostId), limit(10)));
+          queries.push(query(col, where("nameLower",">=",q), where("nameLower","<=",q+""), limit(10)));
+          queries.push(query(col, where("djLower",">=",q), where("djLower","<=",q+""), limit(10)));
+          words.slice(0,3).forEach(w => queries.push(query(col, where("nameWords","array-contains",w), limit(10))));
+        }
+
+        const snaps = await Promise.all(queries.map(x=>getDocs(x)));
+        const found = {};
+        snaps.forEach(s => s.forEach(d => { found[d.id] = d.data(); }));
+
+        let results = Object.values(found);
+        if (!q.includes("@")) {
+          // keep a host if the Host ID matches exactly, or every typed word starts a word of their name or DJ name
+          results = results.filter(u =>
+            u.hostId === hostId ||
+            words.every(w => (u.nameWords||[]).some(nw => nw.startsWith(w)))
+          );
+        }
+        results.sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
 
         if (!results.length) {
           area.innerHTML = `
             <div class="not-found">
               <div style="font-size:2rem;color:var(--text3);">✦</div>
-              <p>No certified host found matching "<strong style="color:var(--text);">${q}</strong>".</p>
+              <p>No host found matching "<strong style="color:var(--text);">${esc(raw)}</strong>".</p>
               <p style="margin-top:6px;font-size:13px;">If you believe this is an error, contact Belladonna directly.</p>
             </div>`;
           return;
@@ -146,26 +172,27 @@
 
     function buildCard(u) {
       const tier = TIERS[u.tier] || TIERS["certified_host"];
-      const certDate = u.certifiedAt
+      const certDate = u.certifiedAt && u.certifiedAt.seconds
         ? new Date(u.certifiedAt.seconds*1000).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})
         : "";
       const initials = (u.name||"?").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
-      const photoHtml = u.photoUrl
-        ? `<div class="host-photo"><img src="${u.photoUrl}" alt="${u.name||""}"/></div>`
-        : `<div class="host-photo">${initials}</div>`;
+      const photoOk = /^https?:\/\//i.test(u.photoUrl||"");
+      const photoHtml = photoOk
+        ? `<div class="host-photo"><img src="${esc(u.photoUrl)}" alt="${esc(u.name||"")}"/></div>`
+        : `<div class="host-photo">${esc(initials)}</div>`;
 
       return `
         <div class="host-card">
           <div class="host-card-top">
             ${photoHtml}
             <div class="host-info">
-              <div class="host-name">${u.name||"Unknown"}</div>
-              ${u.djName ? `<div class="host-dj">${u.djName}</div>` : ""}
+              <div class="host-name">${esc(u.name||"Unknown")}</div>
+              ${u.djName ? `<div class="host-dj">${esc(u.djName)}</div>` : ""}
               <span class="tier-badge ${tier.cls}">${tier.icon} ${tier.label}</span>
             </div>
           </div>
           <div class="host-card-bottom">
-            <span style="font-family:var(--cinzel);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--success);">✓ Verified by Belladonna Host Academy</span>
+            <span style="font-family:var(--cinzel);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--success);">✓ Completed the Belladonna Host Academy</span>
             ${certDate ? `<span style="font-size:12px;color:var(--text3);font-family:var(--font);">Certified ${certDate}</span>` : ""}
           </div>
         </div>`;
