@@ -440,8 +440,8 @@
 
     // ── Fetch module data ─────────────────────────────────────────────────────
     function getModuleCollBase(moduleId) {
-      if (selectedCourse === "academy") return ["modules", moduleId];
-      return ["courses", selectedCourse, "modules", moduleId];
+      if (selectedCourse === "academy") return ["training_modules", moduleId];
+      return ["training_courses", selectedCourse, "modules", moduleId];
     }
 
     async function fetchModuleData(moduleId) {
@@ -962,46 +962,6 @@
     };
 
     // expose to window
-    // ── Export everything in this course to one file (open with ?export=1 on the address) ──
-    window.exportAllModules = async function() {
-      const btn = document.getElementById("export-all-btn");
-      if (btn) { btn.disabled = true; btn.textContent = "Exporting…"; }
-      const list = async (path, ...segs) => {
-        try { const sn = await getDocs(query(collection(db, ...path, ...segs), orderBy("order"))); return sn.docs.map(d => ({ id:d.id, ...d.data() })); }
-        catch(e) { try { const sn = await getDocs(collection(db, ...path, ...segs)); return sn.docs.map(d => ({ id:d.id, ...d.data() })); } catch(e2) { return []; } }
-      };
-      const out = { course: selectedCourse, exportedAt: new Date().toISOString(), modules: [] };
-      for (const m of allModules) {
-        const base = getModuleCollBase(m.id);
-        const mod = { ...m };
-        mod.videos = await list(base, "videos");
-        mod.questions = await list(base, "questions");
-        mod.submodules = [];
-        for (const sub of await list(base, "submodules")) {
-          if (sub.blocksJson) { try { sub.blocks = JSON.parse(sub.blocksJson); } catch(e) {} }
-          sub.videos = await list(base, "submodules", sub.id, "videos");
-          sub.images = await list(base, "submodules", sub.id, "images");
-          sub.subsections = [];
-          for (const ss of await list(base, "submodules", sub.id, "subsections")) {
-            ss.videos = await list(base, "submodules", sub.id, "subsections", ss.id, "videos");
-            ss.images = await list(base, "submodules", sub.id, "subsections", ss.id, "images");
-            sub.subsections.push(ss);
-          }
-          mod.submodules.push(sub);
-        }
-        out.modules.push(mod);
-      }
-      const blob = new Blob([JSON.stringify(out, (k, v) => (v && typeof v === "object" && typeof v.toDate === "function") ? v.toDate().toISOString() : v, 2)], { type:"application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "belladonna-" + selectedCourse + "-modules.json";
-      document.body.appendChild(a); a.click(); a.remove();
-      if (btn) { btn.disabled = false; btn.textContent = "Export all modules"; }
-    };
-    if (urlParams.get("export")) {
-      const hd = document.querySelector("#sidebar > div");
-      if (hd) hd.insertAdjacentHTML("beforeend", '<button id="export-all-btn" class="btn btn-ghost btn-sm" style="margin-top:10px;width:100%;" onclick="exportAllModules()">Export all modules</button>');
-    }
     window.showModuleIntro = showModuleIntro;
     window.showSubmodule = showSubmodule;
 
