@@ -137,8 +137,8 @@
         <h1 class="gold-text">Training Management</h1>
       </div>
       <div class="tabs">
-        <button class="tab active" onclick="switchTab('trainees')">Trainees</button>
         <button class="tab" onclick="switchTab('content')">Module Content</button>
+        <button class="tab active" onclick="switchTab('trainees')">Trainees</button>
         <button class="tab" onclick="switchTab('settings')">Settings</button>
       </div>
     </div>
@@ -185,6 +185,8 @@
               <button class="cs-add-btn" title="Add module or quiz" onclick="showAddModuleMenu()">+</button>
             </div>
             <button class="btn btn-ghost btn-sm" id="export-all-btn" style="width:100%;margin-top:8px;" onclick="exportAllModules()">Export all modules</button>
+            <button class="btn btn-ghost btn-sm" id="import-all-btn" style="width:100%;margin-top:8px;" onclick="document.getElementById('import-file').click()">Import modules</button>
+            <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importModules(this)">
           </div>
 
           <!-- Add module menu popup -->
@@ -345,7 +347,7 @@
 
     // ── Tab switch ────────────────────────────────────────────────────────────
     window.switchTab = function(tab) {
-      document.querySelectorAll(".tab").forEach((t,i)=>t.classList.toggle("active",["trainees","content","settings"][i]===tab));
+      document.querySelectorAll(".tab").forEach((t,i)=>t.classList.toggle("active",["content","trainees","settings"][i]===tab));
       document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active"));
       document.getElementById(`tab-${tab}`).classList.add("active");
       if (tab==="content" && modulesData.length===0) loadAllModules();
@@ -417,6 +419,47 @@
       }
       return collection(db,"training_courses",currentCourse,"modules",moduleId,subcoll);
     }
+
+    window.importModules = async function(input) {
+      const file = input.files && input.files[0];
+      input.value = "";
+      if (!file) return;
+      let data;
+      try { data = JSON.parse(await file.text()); } catch(e) { alert("That file could not be read."); return; }
+      if (!data || !Array.isArray(data.modules)) { alert("That is not a modules export file."); return; }
+      if (data.course !== currentCourse) { alert("This file is for the course \"" + data.course + "\" but you have \"" + currentCourse + "\" selected. Switch the Course dropdown first."); return; }
+      if (!confirm("Import " + data.modules.length + " modules into this course? This adds and updates modules, lessons and quiz questions by ID. Nothing is deleted.")) return;
+      const btn = document.getElementById("import-all-btn");
+      const strip = (o, keys) => { const r = {}; Object.keys(o).forEach(k => { if (!keys.includes(k)) r[k] = o[k]; }); return r; };
+      try {
+        if (btn) { btn.disabled = true; btn.textContent = "Importing…"; }
+        for (const m of data.modules) {
+          await setDoc(getModuleDocRef(m.id), strip(m, ["id","videos","questions","submodules","contentBlocks"]), { merge:true });
+          for (const q of (m.questions || [])) await setDoc(doc(getSubcollectionRef(m.id, "questions"), q.id), strip(q, ["id"]), { merge:true });
+          for (const v of (m.videos || [])) await setDoc(doc(getSubcollectionRef(m.id, "videos"), v.id), strip(v, ["id"]), { merge:true });
+          for (const s of (m.submodules || [])) {
+            const subRef = getSubmoduleDocRef(m.id, s.id);
+            const blocks = s.blocks || (s.blocksJson ? JSON.parse(s.blocksJson) : []);
+            await setDoc(subRef, { ...strip(s, ["id","videos","images","subsections","blocks"]), blocksJson: JSON.stringify(blocks) }, { merge:true });
+            for (const v of (s.videos || [])) await setDoc(doc(collection(subRef, "videos"), v.id), strip(v, ["id"]), { merge:true });
+            for (const i of (s.images || [])) await setDoc(doc(collection(subRef, "images"), i.id), strip(i, ["id"]), { merge:true });
+            for (const ss of (s.subsections || [])) {
+              const ssRef = doc(collection(subRef, "subsections"), ss.id);
+              await setDoc(ssRef, strip(ss, ["id","videos","images"]), { merge:true });
+              for (const v of (ss.videos || [])) await setDoc(doc(collection(ssRef, "videos"), v.id), strip(v, ["id"]), { merge:true });
+              for (const i of (ss.images || [])) await setDoc(doc(collection(ssRef, "images"), i.id), strip(i, ["id"]), { merge:true });
+            }
+          }
+        }
+        showToast("Modules imported.", "success");
+        modulesData = []; activeModuleIdx = null; activeSubmoduleIdx = null; activeView = null;
+        await loadAllModules();
+      } catch(e) {
+        console.error(e);
+        alert("Import stopped partway: " + e.message + "\nNothing was deleted. You can run the import again.");
+      }
+      if (btn) { btn.disabled = false; btn.textContent = "Import modules"; }
+    };
 
     window.exportAllModules = function() {
       const clean = (v) => {
