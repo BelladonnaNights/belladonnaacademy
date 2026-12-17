@@ -143,8 +143,8 @@
         <h1 class="gold-text">Training Management</h1>
       </div>
       <div class="tabs">
-        <button class="tab" onclick="switchTab('content')">Module Content</button>
-        <button class="tab active" onclick="switchTab('trainees')">Trainees</button>
+        <button class="tab active" onclick="switchTab('content')">Module Content</button>
+        <button class="tab" onclick="switchTab('trainees')">Trainees</button>
         <button class="tab" onclick="switchTab('settings')">Settings</button>
         <div class="tab-tools">
           <button class="tool-ico" id="export-all-btn" data-tip="Export all modules" aria-label="Export all modules" onclick="exportAllModules()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg></button>
@@ -155,7 +155,7 @@
     </div>
 
     <!-- TRAINEES TAB -->
-    <div class="tab-panel active" id="tab-trainees" style="padding:1.5rem;max-width:1200px;margin:0 auto;">
+    <div class="tab-panel" id="tab-trainees" style="padding:1.5rem;max-width:1200px;margin:0 auto;">
       <div id="stats-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:2rem;"></div>
       <div class="add-trainee-form fade-up">
         <h3 style="font-family:var(--display);font-size:1.4rem;letter-spacing:.06em;margin-bottom:1rem;">Add New Trainee</h3>
@@ -176,7 +176,7 @@
     </div>
 
     <!-- CONTENT TAB -->
-    <div class="tab-panel" id="tab-content">
+    <div class="tab-panel active" id="tab-content">
       <div class="content-layout" id="content-layout">
         <!-- Content sidebar -->
         <div class="content-sidebar" id="content-sidebar">
@@ -358,16 +358,17 @@
       document.querySelectorAll(".tab").forEach((t,i)=>t.classList.toggle("active",["content","trainees","settings"][i]===tab));
       document.querySelectorAll(".tab-panel").forEach(p=>p.classList.remove("active"));
       document.getElementById(`tab-${tab}`).classList.add("active");
-      if (tab==="content" && modulesData.length===0) loadAllModules();
+      if (tab==="content" && modulesData.length===0 && !_modulesLoading) loadAllModules();
       if (tab==="settings") loadSettings();
     };
 
     // ── Init ──────────────────────────────────────────────────────────────────
     requireAdmin(async (user, profile) => {
       document.getElementById("nav-placeholder").innerHTML = renderNav(profile, false);
-      await loadTrainees();
       document.getElementById("loading").style.display="none";
       document.getElementById("main").style.display="block";
+      loadAllModules();
+      loadTrainees();
     });
 
     // ── Load all modules ──────────────────────────────────────────────────────
@@ -488,7 +489,16 @@
       document.body.appendChild(a); a.click(); a.remove();
     };
 
+    let _modulesLoading = false, _modulesReload = false;
     async function loadAllModules() {
+      if (_modulesLoading) { _modulesReload = true; return; }
+      _modulesLoading = true;
+      try { await _loadAllModules(); } finally {
+        _modulesLoading = false;
+        if (_modulesReload) { _modulesReload = false; loadAllModules(); }
+      }
+    }
+    async function _loadAllModules() {
       const panel = document.getElementById("cs-module-list");
       panel.innerHTML=`<div style="padding:1rem;text-align:center;"><div class="spinner" style="width:20px;height:20px;border-width:2px;margin:0 auto;"></div></div>`;
       
