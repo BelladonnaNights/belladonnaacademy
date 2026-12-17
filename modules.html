@@ -87,7 +87,7 @@
     @media(max-width:768px){ .content-body{padding:0 1rem 3rem;} }
 
     /* Content blocks */
-    .content-block { font-family:"Lato",var(--font),sans-serif; font-style:normal; font-size:17px; color:var(--text2); line-height:1.75; margin-bottom:1.25rem; }
+    .content-block { font-family:"Raleway",var(--font),sans-serif; font-style:normal; font-size:17px; color:var(--text2); line-height:1.75; margin-bottom:1.25rem; }
     .content-img { width:100%; border-radius:var(--radius-lg); margin:1rem 0; border:1px solid var(--border); object-fit:cover; }
     .content-img-caption { font-family:var(--cinzel); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--text3); text-align:center; margin-top:-0.75rem; margin-bottom:1rem; }
 
@@ -122,7 +122,7 @@
     .mobile-sidebar-btn { display:none; position:fixed; bottom:1.5rem; left:1.5rem; z-index:200; }
     @media(max-width:768px){ .mobile-sidebar-btn{display:flex;} }
   </style>
-<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
   <div id="nav-placeholder"></div>
@@ -632,9 +632,9 @@
         if (!progress[moduleId]) progress[moduleId] = {};
         progress[moduleId].viewedSubmodules = viewedSubs;
         const vKey = selectedCourse === "academy" ? moduleId : selectedCourse+"_"+moduleId;
-        await setDoc(doc(db,"users",currentUser.uid,"progress",vKey),
+        setDoc(doc(db,"users",currentUser.uid,"progress",vKey),
           {viewedSubmodules: arrayUnion(submoduleId), startedAt: serverTimestamp()},
-          {merge:true});
+          {merge:true}).catch(e=>console.warn("progress save failed:",e));
       }
 
       // Update sidebar active state without re-rendering (preserves all open modules)
