@@ -296,11 +296,6 @@
 
     async function loadSubmoduleSidebar(moduleId) {
       if (!moduleCache[moduleId]) await fetchModuleData(moduleId);
-      // If cached but no questions, try re-fetching once
-      if (moduleCache[moduleId] && (moduleCache[moduleId].questions||[]).length === 0) {
-        delete moduleCache[moduleId];
-        await fetchModuleData(moduleId);
-      }
       const cached = moduleCache[moduleId];
       const loadingEl = document.getElementById(`submod-loading-${moduleId}`);
       if (loadingEl) loadingEl.remove();
@@ -516,6 +511,7 @@
       }
       currentView = "intro";
 
+      try {
       const viewedSubs = progress[moduleId]?.viewedSubmodules || [];
       const allSubsVisited = cached.submodules.length === 0 ||
         cached.submodules.every(s => viewedSubs.includes(s.id));
@@ -591,6 +587,10 @@
 
       // Render: banner full width on top, then padded body content
       contentArea.innerHTML = bannerHtml + `<div class="content-body">${html}</div>`;
+      } catch(err) {
+        console.error("showModuleIntro render error:", err);
+        contentArea.innerHTML = `<div class="content-body"><p style="color:var(--danger);font-family:var(--font);">Could not show this module.<br><small>${err.message}</small></p></div>`;
+      }
     }
 
     async function showSubmodule(moduleId, submoduleId) {
