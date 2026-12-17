@@ -439,22 +439,33 @@
       return ["training_courses", selectedCourse, "modules", moduleId];
     }
 
-    async function fetchModuleData(moduleId) {
-      moduleCache[moduleId] = { submodules:[], videos:[], questions:[] };
+    const _pending = {};
+    function sortByOrder(snap){
+      const docs = snap.docs.slice().sort((x,y)=>String(x.data().order ?? "").localeCompare(String(y.data().order ?? ""), undefined, {numeric:true}));
+      return {docs};
+    }
+    async function getOrdered(ref){ return sortByOrder(await getDocs(ref)); }
+    function fetchModuleData(moduleId) {
+      if (!_pending[moduleId]) {
+        _pending[moduleId] = _fetchModuleData(moduleId).finally(()=>{ delete _pending[moduleId]; });
+      }
+      return _pending[moduleId];
+    }
+    async function _fetchModuleData(moduleId) {
       try {
         const base = getModuleCollBase(moduleId);
         const [subSnap, vidSnap, queSnap] = await Promise.all([
-          getDocs(query(collection(db,...base,"submodules"),orderBy("order"))).catch(()=>({docs:[]})),
-          getDocs(query(collection(db,...base,"videos"),orderBy("order"))).catch(()=>({docs:[]})),
-          getDocs(query(collection(db,...base,"questions"),orderBy("order"))).catch(()=>({docs:[]})),
+          getOrdered(collection(db,...base,"submodules")).catch(()=>({docs:[]})),
+          getOrdered(collection(db,...base,"videos")).catch(()=>({docs:[]})),
+          getOrdered(collection(db,...base,"questions")).catch(()=>({docs:[]})),
         ]);
 
       const submodules = await Promise.all(subSnap.docs.map(async d => {
         const sub = {id:d.id,...d.data()};
         const [subVidSnap, subImgSnap, subSubSnap] = await Promise.all([
-          getDocs(query(collection(db,...getModuleCollBase(moduleId),"submodules",d.id,"videos"),orderBy("order"))).catch(()=>({docs:[]})),
-          getDocs(query(collection(db,...getModuleCollBase(moduleId),"submodules",d.id,"images"),orderBy("order"))).catch(()=>({docs:[]})),
-          getDocs(query(collection(db,...getModuleCollBase(moduleId),"submodules",d.id,"subsections"),orderBy("order"))).catch(()=>({docs:[]})),
+          getOrdered(collection(db,...getModuleCollBase(moduleId),"submodules",d.id,"videos")).catch(()=>({docs:[]})),
+          getOrdered(collection(db,...getModuleCollBase(moduleId),"submodules",d.id,"images")).catch(()=>({docs:[]})),
+          getOrdered(collection(db,...getModuleCollBase(moduleId),"submodules",d.id,"subsections")).catch(()=>({docs:[]})),
         ]);
         sub.videos = subVidSnap.docs.map(v=>({id:v.id,...v.data()}));
         sub.images = subImgSnap.docs.map(i=>({id:i.id,...i.data()}));
@@ -468,8 +479,8 @@
         sub.subsections = await Promise.all(subSubSnap.docs.map(async ss => {
           const ssData = {id:ss.id,...ss.data()};
           const [ssVids, ssImgs] = await Promise.all([
-            getDocs(query(collection(db,"training_modules",moduleId,"submodules",d.id,"subsections",ss.id,"videos"),orderBy("order"))).catch(()=>({docs:[]})),
-            getDocs(query(collection(db,"training_modules",moduleId,"submodules",d.id,"subsections",ss.id,"images"),orderBy("order"))).catch(()=>({docs:[]})),
+            getOrdered(collection(db,...getModuleCollBase(moduleId),"submodules",d.id,"subsections",ss.id,"videos")).catch(()=>({docs:[]})),
+            getOrdered(collection(db,...getModuleCollBase(moduleId),"submodules",d.id,"subsections",ss.id,"images")).catch(()=>({docs:[]})),
           ]);
           ssData.videos = ssVids.docs.map(v=>({id:v.id,...v.data()}));
           ssData.images = ssImgs.docs.map(i=>({id:i.id,...i.data()}));
@@ -485,7 +496,7 @@
         };
       } catch(e) {
         console.error("fetchModuleData error:", e);
-        // moduleCache already has the empty placeholder set above, so UI won't hang
+        moduleCache[moduleId] = { submodules:[], videos:[], questions:[] };
         throw e; // re-throw so showModuleIntro can catch it
       }
     }
