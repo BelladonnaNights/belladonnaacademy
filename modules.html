@@ -331,6 +331,8 @@
     let moduleCache = {}, lessonIndex = {};
     let answers = {}, activeVid = 0;
     const openModules = new Set();
+    const QUIZ_MAX = 3;   // each module quiz uses its first 3 questions
+    const quizNeed = (mod, n) => n <= 3 ? Math.min(2, n) : (mod?.passingScore || 4);
     const progKey = moduleId => selectedCourse === "academy" ? moduleId : selectedCourse+"_"+moduleId;
 
     requireAuth(async (user, profile) => {
@@ -523,7 +525,7 @@
         moduleCache[moduleId] = {
           submodules,
           videos: vidSnap.docs.map(d=>({id:d.id,...d.data()})),
-          questions: queSnap.docs.map(d=>({id:d.id,...d.data()})),
+          questions: queSnap.docs.map(d=>({id:d.id,...d.data()})).slice(0, QUIZ_MAX),
         };
         lessonIndex[moduleId] = submodules;
       } catch(e) {
@@ -537,11 +539,34 @@
     let RT = [];
     // The admin text box saves what you type as HTML (<div> per line). Turn that back into plain lines
     // so the markup (#, 1., -, >) works, keeping bold/italic/underline/size formatting.
+    // Keep bold / italic / underline / strike / size / links; drop fonts, colours and everything else that pasting adds
+    function cleanTag(m) {
+      if (/^<\//.test(m)) { const n = m.match(/^<\/(\w+)/)[1].toLowerCase(); return ({b:"</strong>",strong:"</strong>",i:"</em>",em:"</em>",u:"</u>",s:"</s>",strike:"</s>",del:"</s>",a:"</a>",span:"</span>",font:"</span>"})[n] || ""; }
+      const n = m.match(/^<(\w+)/)[1].toLowerCase();
+      if (n === "b" || n === "strong") return "<strong>";
+      if (n === "i" || n === "em") return "<em>";
+      if (n === "u") return "<u>";
+      if (n === "s" || n === "strike" || n === "del") return "<s>";
+      if (n === "a") { const h = m.match(/href=["']?(https?:[^"'\s>]+)/i); return h ? `<a href="${h[1]}" target="_blank" rel="noopener">` : "<a>"; }
+      let st = "";
+      const style = (m.match(/style=["']([^"']*)["']/i) || [])[1] || "";
+      const fs = style.match(/font-size:\s*([\d.]+(?:px|em|rem|pt|%))/i); if (fs) st += `font-size:${fs[1]};`;
+      if (/font-weight:\s*(bold|[6-9]00)/i.test(style)) st += "font-weight:700;";
+      if (/font-style:\s*italic/i.test(style)) st += "font-style:italic;";
+      if (/text-decoration[^;]*underline/i.test(style)) st += "text-decoration:underline;";
+      if (n === "font") { const sz = (m.match(/size=["']?(\d)/i) || [])[1]; if (sz) st += `font-size:${[0,.75,.85,1,1.15,1.35,1.7,2.2][+sz]}em;`; }
+      return st ? `<span style="${st}">` : "<span>";
+    }
     function fromEditorHtml(h) {
       RT = [];
-      let s = h.replace(/<(?:\/?(?:b|strong|i|em|u|s|strike|del|span|font|a))\b[^>]*>/gi, m => { RT.push(m); return "\u0001" + (RT.length-1) + "\u0001"; });
-      s = s.replace(/<\/(div|p)>\s*<(div|p)\b[^>]*>/gi, "\n").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(div|p)>/gi, "\n").replace(/<(div|p)\b[^>]*>/gi, "\n").replace(/<[^>]+>/g, "");
+      let s = h.replace(/<(?:\/?(?:b|strong|i|em|u|s|strike|del|span|font|a))\b[^>]*>/gi, m => { RT.push(cleanTag(m)); return "\u0001" + (RT.length-1) + "\u0001"; });
+      s = s.replace(/<\/(div|p)>\s*<(div|p)\b[^>]*>/gi, "\n").replace(/<li\b[^>]*>/gi, "\n- ").replace(/<h[1-6]\b[^>]*>/gi, "\n# ").replace(/<\/(h[1-6]|li|ul|ol)>/gi, "\n").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(div|p)>/gi, "\n").replace(/<(div|p)\b[^>]*>/gi, "\n").replace(/<[^>]+>/g, "");
       s = s.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+      // move formatting that wraps the markup (e.g. a bold "TIP:") to after the markup so it is still recognised
+      s = s.split("\n").map(l => {
+        l = l.replace(/^[ \t]+(?!-\s)/, "");
+        return l.replace(/^((?:\u0001\d+\u0001)+)(#+\s*|-\s+|\d+[.)]\s+|>\s?|(?:TIP|WARNING|NOTE):\s*)/i, (m, marks, pre) => pre + marks);
+      }).join("\n");
       return s.replace(/^\n+/, "");
     }
     function inline(s) {
@@ -554,7 +579,7 @@
     }
     function renderRich(text, subId, bi, checked) {
       if (/<[a-z][\s\S]*>/i.test(text)) {
-        if (/<(h[1-6]|ul|ol|li|table|img|iframe)\b/i.test(text)) return `<div class="rt-html">${text}</div>`;
+        if (/<(table|img|iframe|video)\b/i.test(text)) return `<div class="rt-html">${text}</div>`;
         text = fromEditorHtml(text);
       } else RT = [];
       const lines = text.replace(/\r/g, "").split("\n");
@@ -563,7 +588,7 @@
         const ln = lines[i];
         if (!ln.trim()) { i++; continue; }
         let m;
-        if ((m = ln.match(/^#\s+(.+)/))) { out += `<h3 class="rt-h">${inline(m[1])}</h3>`; i++; continue; }
+        if ((m = ln.match(/^#+\s*(.+)/))) { out += `<h3 class="rt-h">${inline(m[1])}</h3>`; i++; continue; }
         if (/^>\s?/.test(ln)) {
           let q = "";
           while (i < lines.length && /^>\s?/.test(lines[i])) { q += `<q>“${inline(lines[i].replace(/^>\s?/, ""))}”</q>`; i++; }
@@ -603,9 +628,9 @@
           out += `<div class="dd">${dos.length?`<div class="do"><h4>DO</h4><ul>${dos.join("")}</ul></div>`:""}${donts.length?`<div class="dont"><h4>DON'T</h4><ul>${donts.join("")}</ul></div>`:""}</div>`;
           continue;
         }
-        if ((m = ln.match(/^(TIP|WARNING|NOTE):\s*(.*)/))) {
-          const k = m[1] === "TIP" ? "tip" : (m[1] === "WARNING" ? "warn" : "note");
-          out += `<div class="call ${k}"><span class="ci">${m[1]}</span><div>${inline(m[2])}</div></div>`; i++; continue;
+        if ((m = ln.match(/^(TIP|WARNING|NOTE):\s*(.*)/i))) {
+          const k = m[1].toUpperCase() === "TIP" ? "tip" : (m[1].toUpperCase() === "WARNING" ? "warn" : "note");
+          out += `<div class="call ${k}"><span class="ci">${m[1].toUpperCase()}</span><div>${inline(m[2])}</div></div>`; i++; continue;
         }
         if (/^-\s/.test(ln)) {
           let li = "";
@@ -614,7 +639,7 @@
           continue;
         }
         let p = [];
-        while (i < lines.length && lines[i].trim() && !/^(#\s|>\s?|\d+\.\s|\d+\)\s|-\s|\[(do|dont)\]\s|(TIP|WARNING|NOTE):)/i.test(lines[i])) { p.push(inline(lines[i])); i++; }
+        while (i < lines.length && lines[i].trim() && !/^(#+\s*|>\s?|\d+\.\s|\d+\)\s|-\s|\[(do|dont)\]\s|(TIP|WARNING|NOTE):)/i.test(lines[i])) { p.push(inline(lines[i])); i++; }
         out += `<p>${p.join("<br/>")}</p>`;
       }
       return out;
@@ -714,7 +739,7 @@
       (sub.subsections || []).forEach(ss => { body += `<section class="panel" style="cursor:pointer" onclick="showSubsection('${moduleId}','${sub.id}','${ss.id}')"><h3 class="rt-h">${esc(ss.order||"")} ${esc(ss.title||"")}</h3></section>`; });
 
       const prev = subs[sIdx-1], next = subs[sIdx+1];
-      const nextLabel = next ? "Complete &amp; Next ›" : (cached.questions.length ? "Take the Quiz ›" : (allModules[mIdx+1] ? "Next Module ›" : "Finish ›"));
+      const nextLabel = next ? "Next ›" : (cached.questions.length ? "Take the Quiz ›" : (allModules[mIdx+1] ? "Next Module ›" : "Finish ›"));
       const hero = sub.bannerImage ? `<div style="border-radius:18px;overflow:hidden;margin-bottom:20px;border:1px solid var(--line2);"><img src="${esc(sub.bannerImage)}" style="width:100%;display:block;" alt=""/></div>` : "";
 
       ca.innerHTML = `<div class="page">
@@ -801,7 +826,7 @@
         }
         if (cached.questions.length > 0) {
           const passed = progress[moduleId]?.status === "passed";
-          const total = mod.totalQuestions || cached.questions.length, need = mod.passingScore || 4;
+          const total = cached.questions.length, need = quizNeed(mod, total);
           const attempts = progress[moduleId]?.attempts || 0;
           html += passed
             ? `<div class="quizcard pass"><div><h3>✓ QUIZ PASSED — ${progress[moduleId].quizScore}/${total}</h3><p>Nice work. Review it any time.</p></div><button class="nbtn" onclick="showQuiz('${moduleId}')">Review Quiz</button></div>`
@@ -872,7 +897,7 @@
       const quizPassed = progress[moduleId]?.status === "passed";
       let html = `<div class="eyebrow">Module ${mIdx+1}: ${esc(modTitle(mod, mIdx))}</div>
         <h1 class="title">MODULE QUIZ</h1>
-        <p class="tagline">Score ${mod?.passingScore||4}/${mod?.totalQuestions||cached.questions.length} or higher to pass.</p><div style="height:20px"></div>`;
+        <p class="tagline">Score ${quizNeed(mod, cached.questions.length)}/${cached.questions.length} or higher to pass.</p><div style="height:20px"></div>`;
       if (quizPassed) {
         html += `<div class="result-box result-pass" style="margin-bottom:1.5rem;"><div style="font-size:1.5rem;margin-bottom:8px;">✦</div><h2 style="font-family:var(--hd);font-weight:400;font-size:34px;letter-spacing:.06em;color:var(--success);">Already Passed</h2><p style="color:var(--success);font-style:normal;font-size:13px;font-weight:700;letter-spacing:.1em;margin-top:6px;">${progress[moduleId].quizScore}/${progress[moduleId].totalQuestions||cached.questions.length} correct</p></div>`;
       }
@@ -907,22 +932,17 @@
       btn.textContent = "Submitting..."; btn.disabled = true;
       try {
         const answerArray = cached.questions.map((q,i) => answers[i] ?? -1);
-        let result;
-        try {
-          result = (await submitQuizFn({moduleId, answers: answerArray})).data;
-        } catch(fnErr) {
-          // Backup grading if the cloud function is unavailable: grade here and save straight to Firebase
-          const qs = cached.questions;
-          const sc = qs.reduce((n,q,i) => n + (answerArray[i] === q.correctIndex ? 1 : 0), 0);
-          const mod = allModules.find(m => m.id === moduleId) || {};
-          const need = mod.passingScore || 4;
-          const prev = progress[moduleId] || {};
-          const att = (prev.attempts || 0) + 1;
-          const ok = sc >= need || prev.status === "passed";
-          await setDoc(doc(db,"users",currentUser.uid,"progress",progKey(moduleId)),
-            {status: ok?"passed":"failed", quizScore: sc, totalQuestions: qs.length, attempts: att, lastAttemptAt: serverTimestamp()}, {merge:true});
-          result = {score: sc, totalQuestions: qs.length, passed: sc >= need, attempts: att};
-        }
+        // Graded right here and saved straight to Firebase
+        const qs = cached.questions;
+        const sc = qs.reduce((n,qq,i) => n + (answerArray[i] === qq.correctIndex ? 1 : 0), 0);
+        const mod = allModules.find(m => m.id === moduleId) || {};
+        const need = quizNeed(mod, qs.length);
+        const prev = progress[moduleId] || {};
+        const att = (prev.attempts || 0) + 1;
+        const ok = sc >= need || prev.status === "passed";
+        await setDoc(doc(db,"users",currentUser.uid,"progress",progKey(moduleId)),
+          {status: ok?"passed":"failed", quizScore: sc, totalQuestions: qs.length, attempts: att, lastAttemptAt: serverTimestamp()}, {merge:true});
+        const result = {score: sc, totalQuestions: qs.length, passed: sc >= need, attempts: att};
         const {score, totalQuestions, passed, attempts} = result;
         if (!progress[moduleId]) progress[moduleId] = {};
         progress[moduleId] = {...progress[moduleId], status: passed?"passed":"failed", quizScore:score, totalQuestions, attempts};
