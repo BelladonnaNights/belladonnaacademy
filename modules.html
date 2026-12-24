@@ -100,7 +100,9 @@
     /* interactive steps */
     .steps{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:10px;}
     .step{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;background:var(--card2);border:1px solid var(--line);border-radius:14px;cursor:pointer;transition:all .18s;}
-    .step:hover{border-color:rgba(201,168,76,.45);transform:translateX(3px);}
+    .step.plain{cursor:default;}
+    .step.plain:hover{border-color:var(--line);transform:none;}
+    .step:not(.plain):hover{border-color:rgba(201,168,76,.45);transform:translateX(3px);}
     .chk{width:30px;height:30px;border-radius:50%;border:2px solid #4a443b;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:var(--hd);font-size:17px;color:var(--g2);transition:all .2s;margin-top:1px;}
     .step.done{background:rgba(63,165,111,.09);border-color:rgba(63,165,111,.4);}
     .step.done .chk{background:#3fa56f;border-color:#3fa56f;color:transparent;position:relative;}
@@ -546,6 +548,17 @@
           out += `<div class="say"><div class="say-l">SAY IT</div>${q}</div>`;
           continue;
         }
+        if (/^\d+\)\s/.test(ln)) {
+          let li = "";
+          while (i < lines.length && /^\d+\)\s/.test(lines[i])) {
+            const mm = lines[i].match(/^(\d+)\)\s(.*)/); i++;
+            let kids = "";
+            while (i < lines.length && /^\s+-\s/.test(lines[i])) { kids += `<li>${inline(lines[i].replace(/^\s+-\s/, ""))}</li>`; i++; }
+            li += `<li class="step plain"><span class="chk">${mm[1]}</span><div class="step-body">${inline(mm[2])}${kids?`<ul>${kids}</ul>`:""}</div></li>`;
+          }
+          out += `<ol class="steps">${li}</ol>`;
+          continue;
+        }
         if (/^\d+\.\s/.test(ln)) {
           let li = "", n = 0;
           while (i < lines.length && /^\d+\.\s/.test(lines[i])) {
@@ -579,7 +592,7 @@
           continue;
         }
         let p = [];
-        while (i < lines.length && lines[i].trim() && !/^(#\s|>\s?|\d+\.\s|-\s|\[(do|dont)\]\s|(TIP|WARNING|NOTE):)/i.test(lines[i])) { p.push(inline(lines[i])); i++; }
+        while (i < lines.length && lines[i].trim() && !/^(#\s|>\s?|\d+\.\s|\d+\)\s|-\s|\[(do|dont)\]\s|(TIP|WARNING|NOTE):)/i.test(lines[i])) { p.push(inline(lines[i])); i++; }
         out += `<p>${p.join("<br/>")}</p>`;
       }
       return out;
@@ -647,23 +660,26 @@
       const sIdx = subs.indexOf(sub);
       const checked = new Set(progress[moduleId]?.checkedSteps || []);
 
-      let body = "", textBuf = "", sideImg = null;
+      let body = "", pend = null, side = null;
       const figHtml = b => { const w = (b.scale && b.scale < 100) ? b.scale + "%" : "100%"; return `<figure class="fig"><img src="${esc(b.url)}" style="width:${w};margin:0 auto;" alt="${esc(b.caption||"")}"/>${b.caption?`<figcaption>${esc(b.caption)}</figcaption>`:""}</figure>`; };
       const sideHtml = b => `<div class="sidefig" style="flex:0 0 ${Math.min(Math.max(b.scale||40,20),60)}%;">${figHtml({...b,scale:100})}</div>`;
-      const flush = () => {
-        if (textBuf) {
-          if (sideImg) body += `<section class="panel side ${sideImg.align==="left"?"sl":"sr"}"><div class="sidetext">${textBuf}</div>${sideHtml(sideImg)}</section>`;
-          else body += `<section class="panel">${textBuf}</section>`;
-          textBuf = ""; sideImg = null;
-        } else if (sideImg) { body += figHtml(sideImg); sideImg = null; }
-      };
+      const panel = (html, img) => img
+        ? `<section class="panel side ${img.align==="left"?"sl":"sr"}"><div class="sidetext">${html}</div>${sideHtml(img)}</section>`
+        : `<section class="panel">${html}</section>`;
+      const flush = () => { if (pend !== null) { body += panel(pend); pend = null; } };
       const blocksArr = sub.blocks || [];
       blocksArr.forEach((b, bi) => {
-        if (b.type === "text" && b.text && b.text.trim()) textBuf += renderRich(b.text, sub.id, bi, checked);
+        if (b.type === "text" && b.text && b.text.trim()) {
+          const html = renderRich(b.text, sub.id, bi, checked);
+          if (side) { body += panel(html, side); side = null; }   // each text box is its own panel
+          else { flush(); pend = html; }
+        }
         else if (b.type === "image" && b.url && (b.align === "left" || b.align === "right")) {
-          // sits beside the next text block (or the one before it if there is no next one)
-          if (textBuf && !blocksArr.slice(bi+1).some(x => x.type==="text" && x.text && x.text.trim())) { sideImg = b; flush(); }
-          else { flush(); sideImg = b; }
+          // sits beside the next text box; if there is none, beside the text box before it
+          const hasNext = blocksArr.slice(bi+1).some(x => x.type==="text" && x.text && x.text.trim());
+          if (hasNext) { flush(); side = b; }
+          else if (pend !== null) { body += panel(pend, b); pend = null; }
+          else body += figHtml(b);
         }
         else if (b.type === "image" && b.url) { flush(); body += figHtml(b); }
         else if (b.type === "video" && validYt(b.youtubeId)) { flush(); body += videoCard(b.title, b.youtubeId); }
