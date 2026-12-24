@@ -146,6 +146,16 @@
     .sidetext{flex:1;min-width:0;}
     .sidefig .fig{margin:0;}
     @media(max-width:760px){.panel.side,.panel.side.sl{flex-direction:column;}.sidefig{flex:none!important;width:100%;max-width:320px;margin:0 auto;}}
+    .fig img{cursor:zoom-in;}
+    #lb{position:fixed;inset:0;height:100dvh;z-index:500;background:#000;display:none;flex-direction:column;}
+    #lb.on{display:flex;}
+    #lb .lb-bar{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 16px;}
+    #lb .lb-bar button{width:44px;height:44px;border-radius:50%;border:1px solid #c9a84c;background:#0d0d0d;color:#e0c068;font-size:22px;cursor:pointer;line-height:1;}
+    #lb .lb-pct{color:#e0c068;font-size:13px;letter-spacing:.1em;min-width:52px;text-align:center;font-weight:700;}
+    #lb .lb-stage{flex:1;overflow:auto;display:flex;padding:0 16px 24px;cursor:grab;}
+    #lb .lb-stage.drag{cursor:grabbing;}
+    #lb .lb-stage img{margin:auto;max-width:none;flex:none;border-radius:8px;user-select:none;-webkit-user-drag:none;}
+    #lb .lb-cap{color:#bbb;text-align:center;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:0 16px 14px;}
     .fig{margin:0 0 18px;}
     .fig img{width:100%;max-width:100%;border-radius:16px;border:1px solid var(--line2);display:block;}
     .fig figcaption{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);text-align:center;margin-top:8px;font-weight:600;}
@@ -235,8 +245,20 @@
       .mobile-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:399;} .mobile-overlay.visible{display:block;}
       .panel{padding:20px 18px;} .title{font-size:clamp(40px,12vw,60px);}
       .lnav{bottom:8px;padding:10px;} .nbtn{padding:10px 14px;font-size:17px;} .lnav .mid{display:none;}
-      .stp{min-width:70px;} .stp-t{display:none;}
+      .stp{min-width:0;} .stp-t{display:none;} .stp-c{width:34px;height:34px;font-size:16px;} .stp:not(:last-child)::after{top:17px;left:calc(50% + 20px);right:calc(-50% + 20px);}
+      .mtop button{min-width:44px;min-height:44px;}
+      .nbtn{min-height:46px;}
+      .step{padding:14px 12px;gap:12px;min-height:52px;}
+      .lnav{bottom:calc(8px + env(safe-area-inset-bottom));}
+      .sidebar{height:100dvh;max-height:100dvh;}
+      .content-area{padding-bottom:130px;}
+      #fs-btn{min-height:40px;}
+      #lb .lb-bar{padding:10px 10px;gap:6px;} #lb .lb-stage{padding:0 8px 16px;}
     }
+    .panel,.step-body,.sidetext,.rt-ul li,.say q,.call div,.title,.sub{overflow-wrap:anywhere;}
+    .stepper{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+    html{-webkit-text-size-adjust:100%;}
+    button,.step,.stp,.lcard{-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
   </style>
 </head>
 <body>
@@ -951,17 +973,59 @@
       } catch(e) { showToast("Error saving progress: "+e.message, "error"); }
     };
 
-    // Fullscreen toggle
+    // Fullscreen toggle (lives in the top menu)
     (function(){
+      const canFs = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+      if (!canFs) return;
       const b = document.createElement("button");
-      b.id = "fs-btn"; b.type = "button"; b.title = "Fullscreen"; b.textContent = "⛶";
-      b.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid #c9a84c;background:#0d0d0d;color:#e0c068;font-size:20px;cursor:pointer;";
-      b.onclick = () => {
-        if (document.fullscreenElement) document.exitFullscreen();
-        else (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen).call(document.documentElement);
+      b.id = "fs-btn"; b.type = "button"; b.title = "Fullscreen"; b.textContent = "⛶ Fullscreen";
+      b.style.cssText = "margin-left:14px;padding:6px 12px;border-radius:8px;border:1px solid #c9a84c;background:transparent;color:#e0c068;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;cursor:pointer;white-space:nowrap;flex:none;";
+      b.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else canFs.call(document.documentElement); };
+      document.addEventListener("fullscreenchange", () => { const on = !!document.fullscreenElement; b.textContent = on ? "✕ Exit Fullscreen" : "⛶ Fullscreen"; });
+      const place = () => {
+        const ph = document.getElementById("nav-placeholder");
+        if (!ph || !ph.firstElementChild) return false;
+        const host = ph.querySelector("nav") || ph.firstElementChild;
+        host.appendChild(b); return true;
       };
-      document.addEventListener("fullscreenchange", () => { b.textContent = document.fullscreenElement ? "✕" : "⛶"; b.title = document.fullscreenElement ? "Exit fullscreen" : "Fullscreen"; });
-      if (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) document.body.appendChild(b);
+      if (!place()) { const t = setInterval(() => { if (place()) clearInterval(t); }, 300); setTimeout(() => clearInterval(t), 10000); }
+    })();
+
+    // Image pop-out with zoom
+    (function(){
+      const lb = document.createElement("div"); lb.id = "lb";
+      lb.innerHTML = '<div class="lb-bar"><button type="button" id="lb-out" title="Zoom out">−</button><span class="lb-pct" id="lb-pct">100%</span><button type="button" id="lb-in" title="Zoom in">+</button><button type="button" id="lb-fit" title="Fit to screen" style="font-size:13px;">FIT</button><button type="button" id="lb-x" title="Close">✕</button></div><div class="lb-stage" id="lb-stage"><img id="lb-img" alt=""/></div><div class="lb-cap" id="lb-cap"></div>';
+      document.body.appendChild(lb);
+      const stage = lb.querySelector("#lb-stage"), img = lb.querySelector("#lb-img"), pct = lb.querySelector("#lb-pct");
+      let z = 1, fitW = 0;
+      const apply = () => { img.style.width = Math.round(fitW * z) + "px"; pct.textContent = Math.round(z*100) + "%"; };
+      const setZ = (n, keep) => {
+        const ox = stage.scrollLeft + stage.clientWidth/2, oy = stage.scrollTop + stage.clientHeight/2, old = z;
+        z = Math.min(6, Math.max(0.5, n)); apply();
+        if (keep) { stage.scrollLeft = ox*(z/old) - stage.clientWidth/2; stage.scrollTop = oy*(z/old) - stage.clientHeight/2; }
+      };
+      const open = el => {
+        img.src = el.src; lb.querySelector("#lb-cap").textContent = el.alt || "";
+        lb.classList.add("on"); document.body.style.overflow = "hidden";
+        const go = () => { const nw = img.naturalWidth || 800, nh = img.naturalHeight || 600;
+          const maxW = stage.clientWidth - 32, maxH = stage.clientHeight - 16;
+          fitW = Math.min(maxW, maxH * nw / nh); z = 1; apply(); stage.scrollLeft = stage.scrollTop = 0; };
+        if (img.complete && img.naturalWidth) go(); else img.onload = go;
+      };
+      const close = () => { lb.classList.remove("on"); document.body.style.overflow = ""; img.src = ""; };
+      document.addEventListener("click", e => { const t = e.target; if (t.tagName === "IMG" && t.closest(".fig")) open(t); });
+      lb.querySelector("#lb-in").onclick = () => setZ(z*1.35, true);
+      lb.querySelector("#lb-out").onclick = () => setZ(z/1.35, true);
+      lb.querySelector("#lb-fit").onclick = () => { z = 1; apply(); stage.scrollLeft = stage.scrollTop = 0; };
+      lb.querySelector("#lb-x").onclick = close;
+      stage.addEventListener("click", e => { if (e.target === stage) close(); });
+      img.addEventListener("dblclick", () => setZ(z > 1.05 ? 1 : 2.5, true));
+      stage.addEventListener("wheel", e => { e.preventDefault(); setZ(z * (e.deltaY < 0 ? 1.15 : 1/1.15), true); }, {passive:false});
+      document.addEventListener("keydown", e => { if (!lb.classList.contains("on")) return; if (e.key === "Escape") close(); else if (e.key === "+" || e.key === "=") setZ(z*1.35, true); else if (e.key === "-") setZ(z/1.35, true); });
+      let d = null;
+      stage.addEventListener("mousedown", e => { d = {x:e.clientX, y:e.clientY, l:stage.scrollLeft, t:stage.scrollTop}; stage.classList.add("drag"); });
+      window.addEventListener("mousemove", e => { if (d) { stage.scrollLeft = d.l - (e.clientX-d.x); stage.scrollTop = d.t - (e.clientY-d.y); } });
+      window.addEventListener("mouseup", () => { d = null; stage.classList.remove("drag"); });
     })();
   </script>
 </body>
