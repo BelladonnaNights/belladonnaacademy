@@ -5,201 +5,293 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Belladonna Host Academy</title>
   <link rel="stylesheet" href="style.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Raleway:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    /* Full viewport layout below nav */
-    #app { display:flex; flex-direction:column; }
-    .layout { display:flex; flex:1; width:100%; }
-    /* Mobile: sidebar becomes slide-over drawer */
-    @media(max-width:768px){
-      .layout{flex-direction:column;}
-      .sidebar{position:fixed;left:-270px;top:0;height:100vh;width:260px;z-index:400;transition:left .28s ease;box-shadow:none;}
-      .sidebar.mobile-open{left:0;box-shadow:4px 0 24px rgba(0,0,0,.5);}
-      .sidebar-toggle{display:none;}
-      .mobile-menu-btn{display:flex !important;}
-      .mobile-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:399;}
-      .mobile-overlay.visible{display:block;}
-      .content-body{padding:0 1rem 3rem !important;}
-      .content-area{min-width:0;}
+    :root{
+      --hd:'Bebas Neue',sans-serif;
+      --tag:'Cormorant Garamond',Georgia,serif;
+      --body:'Raleway','DM Sans',sans-serif;
+      --card:#121212; --card2:#181818; --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+      --ink:#f3efe7; --ink2:#cfc8ba; --ink3:#8d857a;
+      --g1:#c9a84c; --g2:#e8c96a; --g3:#f5df90;
     }
+    html,body{background:#090909;}
+    body{font-family:var(--body);}
+    #app{display:flex;flex-direction:column;min-height:calc(100vh - 56px);}
+    .layout{display:flex;flex:1;width:100%;max-width:1480px;margin:0 auto;gap:24px;padding:24px 24px 0;align-items:flex-start;}
 
     /* ── Sidebar ── */
-    .sidebar { background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; overflow-y:auto; flex-shrink:0; width:260px; min-width:260px; height:calc(100vh - 120px); position:sticky; top:0; align-self:flex-start; transition:width .25s ease, min-width .25s ease; }
-    .sidebar.collapsed { width:0; min-width:0; overflow:hidden; border-right:none; }
-    .sidebar-toggle { position:fixed; left:260px; top:50%; transform:translateY(-50%); z-index:100; width:18px; height:48px; background:var(--surface); border:1px solid var(--border); border-left:none; border-radius:0 6px 6px 0; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:10px; color:var(--text3); transition:left .25s ease; }
-    .sidebar-toggle:hover { background:var(--surface2); color:var(--gold); }
-    .sidebar-toggle.collapsed { left:0; }
-    .sidebar-header { padding:1rem 1.25rem 0.75rem; border-bottom:1px solid var(--border); }
-    .sidebar-title { font-family:var(--cinzel); font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--text3); }
+    .sidebar{width:300px;min-width:300px;flex-shrink:0;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0 0 10px;}
+    .sb-head{padding:20px 20px 16px;border-bottom:1px solid var(--line);cursor:pointer;}
+    .sb-title{font-family:var(--hd);font-size:26px;letter-spacing:.05em;line-height:1;color:var(--ink);display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+    .sb-title small{white-space:nowrap;font-family:var(--body);font-size:10px;font-weight:600;letter-spacing:.14em;color:var(--ink3);}
+    .bar{height:6px;background:#262626;border-radius:99px;overflow:hidden;margin-top:12px;}
+    .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--g1),var(--g2));border-radius:99px;transition:width .6s ease;}
+    .mod-item{border-bottom:1px solid var(--line);}
+    .mod-item:last-child{border-bottom:none;}
+    .mod-item-header{display:flex;align-items:center;gap:10px;padding:14px 18px;cursor:pointer;user-select:none;transition:background .15s;}
+    .mod-item-header:hover{background:#171717;}
+    .mod-item-header.active{background:linear-gradient(90deg,rgba(201,168,76,.14),transparent);}
+    .mod-label{flex:1;font-family:var(--hd);font-size:18px;letter-spacing:.06em;color:var(--ink2);line-height:1.15;}
+    .mod-label.active{color:var(--g2);}
+    .mod-label.locked{color:#5c554c;}
+    .mod-state{width:20px;text-align:center;font-size:13px;color:var(--ink3);}
+    .mod-state.ok{color:#58c08a;}
+    .mod-chevron{font-size:11px;color:var(--ink3);transition:transform .2s;}
+    .mod-chevron.open{transform:rotate(180deg);}
+    .submod-list{display:none;padding:2px 10px 12px;}
+    .submod-list.open{display:block;}
+    .submod-item{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:10px;cursor:pointer;transition:background .15s;}
+    .submod-item:hover{background:#1a1a1a;}
+    .submod-item.active{background:rgba(201,168,76,.16);}
+    .ico{width:22px;height:22px;border-radius:50%;border:1.5px solid #4a443b;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#0a0a0a;}
+    .ico.viewed{background:#3fa56f;border-color:#3fa56f;}
+    .ico.cur{border-color:var(--g2);color:var(--g2);}
+    .ico.cur::after{content:'';border-left:7px solid var(--g2);border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;margin-left:2px;}
+    .submod-label{font-size:13.5px;font-weight:500;color:var(--ink2);line-height:1.3;}
+    .submod-item.active .submod-label{color:var(--ink);font-weight:600;}
+    .quiz-item .ico{border-radius:6px;}
+    .quiz-item.passed .ico{background:#3fa56f;border-color:#3fa56f;}
+    .quiz-item .submod-label{font-family:var(--hd);font-size:16px;letter-spacing:.08em;}
 
-    /* Module items — no numbers, no grab handles */
-    .mod-item { border-bottom:1px solid var(--border); }
-    .mod-item-header { display:flex; align-items:center; gap:6px; padding:10px 14px; user-select:none; }
-    .mod-item-header:hover { background:var(--surface2); }
-    .mod-item-header.active { background:var(--surface2); border-left:2px solid var(--gold); }
-    .mod-label { flex:1; font-family:var(--cinzel); font-size:11px; letter-spacing:.04em; font-weight:600; color:var(--text2); line-height:1.3; cursor:pointer; }
-    .mod-label:hover { color:var(--gold); }
-    .mod-label.active { color:var(--gold); }
-    .mod-label.locked { color:var(--text3); cursor:default; }
-    .mod-chevron { font-size:10px; color:var(--text3); transition:transform .18s; flex-shrink:0; cursor:pointer; padding:4px; }
-    .mod-chevron.open { transform:rotate(180deg); }
-    .mod-done { font-size:11px; color:var(--success); flex-shrink:0; }
+    /* ── Main ── */
+    .content-area{flex:1;min-width:0;padding-bottom:110px;}
+    .page{max-width:980px;margin:0 auto;animation:rise .4s ease both;}
+    @keyframes rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+    .eyebrow{font-family:var(--body);font-size:12px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--g2);display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+    .eyebrow .dot{width:4px;height:4px;border-radius:50%;background:var(--g1);}
+    .title{font-family:var(--hd);font-weight:400;font-size:clamp(44px,7vw,84px);line-height:.95;letter-spacing:.015em;color:#fff;margin:10px 0 12px;}
+    .tagline{font-family:var(--tag);font-style:italic;font-weight:500;font-size:clamp(20px,2.4vw,27px);line-height:1.35;color:var(--ink2);max-width:760px;}
 
-    /* Sub-sub-module items */
-    .subsub-list { display:none; background:var(--bg); }
-    .subsub-list.open { display:block; }
-    .subsub-item { display:flex; align-items:center; gap:6px; padding:6px 12px 6px 60px; cursor:pointer; transition:background .15s; border-bottom:1px solid var(--border); }
-    .subsub-item:last-child { border-bottom:none; }
-    .subsub-item:hover { background:var(--surface2); }
-    .subsub-item.active { background:var(--surface2); border-left:2px solid var(--gold-border); }
-    .subsub-dash { width:10px; height:1px; background:var(--text3); flex-shrink:0; }
-    .subsub-dash.active { background:var(--gold); }
-    .subsub-label { font-family:var(--font); font-size:11px; color:var(--text3); flex:1; line-height:1.3; }
-    .subsub-label.active { color:var(--text2); }
-    .submod-list { display:none; }
-    .submod-list.open { display:block; }
-    .submod-item { display:flex; align-items:center; gap:8px; padding:10px 12px 10px 44px; cursor:pointer; transition:background .15s; border-bottom:1px solid var(--border); min-height:40px; }
-    .submod-item:last-child { border-bottom:none; }
-    .submod-item:hover { background:var(--surface2); }
-    .submod-item.active { background:var(--surface2); border-left:2px solid var(--gold-border); }
-    .submod-dot { width:6px; height:6px; border-radius:50%; background:var(--text3); border:1px solid var(--border2); flex-shrink:0; }
-    .submod-dot.viewed { background:var(--gold); border-color:var(--gold); }
-    .submod-label { font-family:var(--font); font-size:12px; color:var(--text3); flex:1; line-height:1.3; }
-    .submod-label.active { color:var(--text); }
-    .quiz-item { display:flex; align-items:center; gap:8px; padding:8px 12px 8px 44px; cursor:pointer; transition:background .15s; }
-    .quiz-item:hover { background:var(--surface2); }
-    .quiz-item.active { background:var(--surface2); }
-    .quiz-dot { width:6px; height:6px; border-radius:3px; background:var(--text3); flex-shrink:0; }
-    .quiz-dot.passed { background:var(--success); }
-    .quiz-label { font-family:var(--cinzel); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--text3); }
-    .quiz-label.passed { color:var(--success); }
+    /* lesson stepper */
+    .stepper{display:flex;align-items:flex-start;gap:0;margin:26px 0 8px;overflow-x:auto;padding:6px 2px 10px;}
+    .stp{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:96px;position:relative;cursor:pointer;flex:1;}
+    .stp:not(:last-child)::after{content:'';position:absolute;top:19px;left:calc(50% + 22px);right:calc(-50% + 22px);height:2px;background:#2b2b2b;}
+    .stp.viewed:not(:last-child)::after{background:linear-gradient(90deg,var(--g1),#2b2b2b);}
+    .stp-c{width:38px;height:38px;border-radius:50%;border:2px solid #3a3a3a;background:#0e0e0e;display:flex;align-items:center;justify-content:center;font-family:var(--hd);font-size:18px;color:var(--ink3);transition:all .2s;z-index:1;}
+    .stp:hover .stp-c{border-color:var(--g1);color:var(--g2);}
+    .stp.viewed .stp-c{background:#2e7d54;border-color:#3fa56f;color:#fff;}
+    .stp.cur .stp-c{border-color:var(--g2);color:var(--g2);background:#171209;box-shadow:0 0 0 5px rgba(201,168,76,.14);}
+    .stp-t{font-size:11.5px;font-weight:600;color:var(--ink3);text-align:center;line-height:1.25;max-width:104px;}
+    .stp.cur .stp-t{color:var(--g2);}
 
-    /* ── Content area ── */
-    .content-area { width:100%; overflow-x:hidden; }
-    .content-inner { padding:2rem 2.5rem 4rem; }
-    @media(max-width:1100px){ .content-inner{padding:1.5rem 1.5rem 4rem;} }
-    @media(max-width:768px){ .content-inner{padding:1rem 1rem 3rem;} }
+    /* progress strip */
+    .lp{display:flex;align-items:center;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:10px 0 22px;}
+    .lp b{font-family:var(--hd);font-size:17px;letter-spacing:.1em;font-weight:400;color:var(--ink);white-space:nowrap;}
+    .lp .bar{flex:1;margin:0;}
+    .lp span{font-size:12px;color:var(--ink3);white-space:nowrap;font-weight:600;}
 
-    /* Banner image - 5:1 aspect ratio, full image always visible */
-    .banner-hero-wrap { width:100%; margin-bottom:1.5rem; aspect-ratio:5/1; background:var(--surface); }
-    .banner-hero { width:100%; height:100%; object-fit:contain; display:block; }
-    .content-body { padding:0 2.5rem 4rem; }
-    @media(max-width:1100px){ .content-body{padding:0 1.5rem 4rem;} }
-    @media(max-width:768px){ .content-body{padding:0 1rem 3rem;} }
+    /* panels */
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 28px;margin-bottom:18px;position:relative;overflow:hidden;}
+    .panel::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--g2),transparent);opacity:.7;}
+    .rt-h{font-family:var(--hd);font-weight:400;font-size:30px;letter-spacing:.06em;color:var(--g2);margin:22px 0 12px;line-height:1.05;display:flex;align-items:center;gap:12px;}
+    .rt-h:first-child{margin-top:0;}
+    .rt-h::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--gold-border,rgba(201,168,76,.3)),transparent);}
+    .panel p,.rt-html p,.rt-html li,.rt-html div{font-family:var(--body);font-style:normal;font-size:17px;line-height:1.75;color:var(--ink2);}
+    .panel p{margin:0 0 14px;}
+    .panel p:last-child{margin-bottom:0;}
+    .panel a{color:var(--g2);text-decoration:underline;text-underline-offset:3px;}
+    .panel strong{color:var(--ink);font-weight:700;}
+    .rt-ul{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:9px;}
+    .rt-ul li{position:relative;padding-left:26px;font-size:17px;line-height:1.65;color:var(--ink2);}
+    .rt-ul li::before{content:'';position:absolute;left:4px;top:.65em;width:7px;height:7px;border-radius:50%;background:var(--g1);}
 
-    /* Content blocks */
-    .content-block { font-family:"Raleway",var(--font),sans-serif; font-style:normal; font-size:17px; color:var(--text2); line-height:1.75; margin-bottom:1.25rem; }
-    .content-img { width:100%; border-radius:var(--radius-lg); margin:1rem 0; border:1px solid var(--border); object-fit:cover; }
-    .content-img-caption { font-family:var(--cinzel); font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:var(--text3); text-align:center; margin-top:-0.75rem; margin-bottom:1rem; }
+    /* interactive steps */
+    .steps{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:10px;}
+    .step{display:flex;gap:14px;align-items:flex-start;padding:14px 16px;background:var(--card2);border:1px solid var(--line);border-radius:14px;cursor:pointer;transition:all .18s;}
+    .step:hover{border-color:rgba(201,168,76,.45);transform:translateX(3px);}
+    .chk{width:30px;height:30px;border-radius:50%;border:2px solid #4a443b;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:var(--hd);font-size:17px;color:var(--g2);transition:all .2s;margin-top:1px;}
+    .step.done{background:rgba(63,165,111,.09);border-color:rgba(63,165,111,.4);}
+    .step.done .chk{background:#3fa56f;border-color:#3fa56f;color:transparent;position:relative;}
+    .step.done .chk::after{content:'';position:absolute;width:6px;height:12px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px);}
+    .step-body{font-size:16.5px;line-height:1.65;color:var(--ink);flex:1;}
+    .step.done .step-body{color:var(--ink3);}
+    .step-body ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px;}
+    .step-body li{position:relative;padding-left:18px;font-size:15px;color:var(--ink2);line-height:1.55;}
+    .step-body li::before{content:'';position:absolute;left:3px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--g1);}
 
-    /* Video */
-    .video-shell { border-radius:var(--radius-lg); overflow:hidden; border:1px solid var(--border); margin-bottom:1rem; }
-    .video-wrap { position:relative; padding-bottom:56.25%; background:#000; }
-    .video-wrap iframe { position:absolute; inset:0; width:100%; height:100%; border:none; }
-    .video-meta { padding:1rem 1.25rem; background:var(--surface); border-top:1px solid var(--border); }
-    .vid-pills { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
-    @media(max-width:600px){
-      .video-meta{padding:0.75rem 1rem;}
-      .vid-pills{gap:4px;}
+    /* say-it script card */
+    .say{background:linear-gradient(135deg,#1a1508,#121212);border:1px solid rgba(201,168,76,.35);border-radius:16px;padding:18px 22px 18px 22px;margin:0 0 16px;position:relative;}
+    .say-l{font-family:var(--hd);font-size:15px;letter-spacing:.16em;color:var(--g1);margin-bottom:6px;display:flex;align-items:center;gap:8px;}
+    .say-l::before{content:'🎤';font-size:14px;}
+    .say q{display:block;font-family:var(--tag);font-style:italic;font-weight:600;font-size:23px;line-height:1.4;color:var(--g3);quotes:none;}
+    .say q+q{margin-top:10px;}
+
+    /* callouts */
+    .call{display:flex;gap:14px;padding:16px 18px;border-radius:14px;margin:0 0 16px;font-size:16px;line-height:1.65;color:var(--ink);border:1px solid;}
+    .call .ci{font-family:var(--hd);font-size:15px;letter-spacing:.14em;flex-shrink:0;padding-top:2px;}
+    .call.tip{background:rgba(201,168,76,.09);border-color:rgba(201,168,76,.35);} .call.tip .ci{color:var(--g2);}
+    .call.warn{background:rgba(192,80,80,.1);border-color:rgba(192,80,80,.4);} .call.warn .ci{color:#e47b7b;}
+    .call.note{background:rgba(110,140,200,.09);border-color:rgba(110,140,200,.35);} .call.note .ci{color:#8fb0ea;}
+
+    /* do / don't */
+    .dd{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 16px;}
+    @media(max-width:700px){.dd{grid-template-columns:1fr;}}
+    .dd>div{border-radius:14px;padding:16px 18px;border:1px solid;}
+    .dd .do{background:rgba(63,165,111,.08);border-color:rgba(63,165,111,.4);}
+    .dd .dont{background:rgba(192,80,80,.08);border-color:rgba(192,80,80,.4);}
+    .dd h4{font-family:var(--hd);font-weight:400;font-size:22px;letter-spacing:.1em;margin-bottom:8px;}
+    .dd .do h4{color:#62d09a;} .dd .dont h4{color:#e47b7b;}
+    .dd ul{list-style:none;display:grid;gap:8px;margin:0;padding:0;}
+    .dd li{font-size:15.5px;line-height:1.55;color:var(--ink);padding-left:24px;position:relative;}
+    .dd .do li::before{content:'✓';position:absolute;left:0;color:#62d09a;font-weight:700;}
+    .dd .dont li::before{content:'✕';position:absolute;left:0;color:#e47b7b;font-weight:700;}
+
+    /* media */
+    .fig{margin:0 0 18px;}
+    .fig img{width:100%;max-width:100%;border-radius:16px;border:1px solid var(--line2);display:block;}
+    .fig figcaption{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);text-align:center;margin-top:8px;font-weight:600;}
+    .vid{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:18px;}
+    .vid-ratio{position:relative;padding-bottom:56.25%;background:#000;}
+    .vid-ratio iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
+    .vid-cap{display:flex;align-items:center;gap:12px;padding:14px 18px;border-top:1px solid var(--line);}
+    .vid-cap i{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.16em;color:var(--g1);text-transform:uppercase;}
+    .vid-cap b{font-family:var(--hd);font-weight:400;font-size:21px;letter-spacing:.06em;color:var(--ink);}
+
+    /* sticky lesson nav */
+    .lnav{position:sticky;bottom:14px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:14px;background:rgba(14,14,14,.92);backdrop-filter:blur(10px);border:1px solid var(--line2);border-radius:16px;padding:12px 14px;margin-top:26px;box-shadow:0 10px 40px rgba(0,0,0,.55);}
+    .lnav .mid{font-size:13px;font-weight:600;color:var(--ink3);letter-spacing:.06em;text-align:center;}
+    .nbtn{font-family:var(--hd);font-size:20px;letter-spacing:.1em;padding:11px 24px;border-radius:11px;cursor:pointer;transition:all .18s;border:1.5px solid var(--g1);background:transparent;color:var(--g2);}
+    .nbtn:hover{background:rgba(201,168,76,.14);}
+    .nbtn.go{background:linear-gradient(135deg,var(--g1),var(--g2));color:#140f02;border-color:transparent;}
+    .nbtn.go:hover{filter:brightness(1.1);transform:translateY(-1px);}
+    .nbtn:disabled{opacity:.35;cursor:default;}
+
+    /* dashboard / module cards */
+    .hero{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;background:linear-gradient(120deg,#1b1508 0%,#111 60%);border:1px solid rgba(201,168,76,.4);border-radius:22px;padding:30px 32px;margin:22px 0 28px;}
+    @media(max-width:760px){.hero{grid-template-columns:1fr;padding:22px;}}
+    .hero h2{font-family:var(--hd);font-weight:400;font-size:clamp(34px,5vw,52px);letter-spacing:.03em;line-height:1;color:#fff;margin:6px 0 8px;}
+    .hero .meta{font-size:14px;color:var(--ink2);font-weight:500;}
+    .hero .pc{text-align:right;} @media(max-width:760px){.hero .pc{text-align:left;}}
+    .hero .pc b{font-family:var(--hd);font-weight:400;font-size:58px;color:var(--g2);line-height:1;display:block;}
+    .hero .pc small{font-size:11px;letter-spacing:.16em;color:var(--ink3);font-weight:700;display:block;margin-bottom:8px;}
+    .cta{font-family:var(--hd);font-size:22px;letter-spacing:.1em;padding:13px 30px;border-radius:12px;border:none;cursor:pointer;background:linear-gradient(135deg,var(--g1),var(--g2));color:#140f02;margin-top:14px;transition:all .18s;}
+    .cta:hover{filter:brightness(1.1);transform:translateY(-1px);}
+    .sec-h{font-family:var(--hd);font-weight:400;font-size:30px;letter-spacing:.08em;color:#fff;margin:6px 0 14px;}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;margin-bottom:30px;}
+    .mcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden;min-height:176px;}
+    .mcard:hover{transform:translateY(-4px);border-color:rgba(201,168,76,.55);box-shadow:0 14px 36px rgba(0,0,0,.5);}
+    .mcard.locked{opacity:.5;cursor:default;} .mcard.locked:hover{transform:none;border-color:var(--line);box-shadow:none;}
+    .mcard.cur{border-color:rgba(201,168,76,.7);background:linear-gradient(160deg,#1c1608,#121212);}
+    .mnum{font-family:var(--hd);font-size:54px;line-height:.9;color:rgba(201,168,76,.28);position:absolute;right:14px;top:10px;}
+    .mcard h3{font-family:var(--hd);font-weight:400;font-size:25px;letter-spacing:.05em;line-height:1.05;color:#fff;margin-top:auto;padding-right:44px;}
+    .mcard p{font-family:var(--body);font-style:normal;font-size:13px;color:var(--ink3);line-height:1.45;}
+    .chip{align-self:flex-start;font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:5px 11px;border-radius:99px;border:1px solid;margin-top:6px;}
+    .chip.done{color:#62d09a;border-color:rgba(63,165,111,.5);background:rgba(63,165,111,.12);}
+    .chip.prog{color:var(--g2);border-color:rgba(201,168,76,.5);background:rgba(201,168,76,.12);}
+    .chip.new{color:var(--ink3);border-color:var(--line2);}
+    .chip.lock{color:#6b645a;border-color:var(--line);}
+    .mcard .bar{height:4px;margin-top:10px;}
+    .road{display:flex;align-items:flex-start;overflow-x:auto;padding:10px 4px 16px;margin-bottom:6px;}
+    .rstp{display:flex;flex-direction:column;align-items:center;gap:9px;min-width:118px;flex:1;position:relative;cursor:pointer;}
+    .rstp:not(:last-child)::after{content:'';position:absolute;top:27px;left:calc(50% + 30px);right:calc(-50% + 30px);height:2px;background:#2b2b2b;}
+    .rstp.done:not(:last-child)::after{background:var(--g1);}
+    .rc{width:56px;height:56px;border-radius:50%;border:2px solid #3a3a3a;background:#0e0e0e;display:flex;align-items:center;justify-content:center;font-family:var(--hd);font-size:26px;color:var(--ink3);z-index:1;transition:all .2s;}
+    .rstp:hover .rc{border-color:var(--g1);}
+    .rstp.done .rc{background:#2e7d54;border-color:#3fa56f;color:#fff;}
+    .rstp.cur .rc{border-color:var(--g2);color:var(--g2);background:#171209;box-shadow:0 0 0 6px rgba(201,168,76,.15);}
+    .rstp.lock .rc{color:#5c554c;}
+    .rt{font-family:var(--hd);font-size:15px;letter-spacing:.07em;color:var(--ink2);text-align:center;line-height:1.1;max-width:110px;}
+    .rstp.cur .rt{color:var(--g2);}
+    .lcard{display:flex;align-items:center;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:10px;cursor:pointer;transition:all .18s;}
+    .lcard:hover{border-color:rgba(201,168,76,.5);transform:translateX(4px);}
+    .lcard .ln{font-family:var(--hd);font-size:24px;color:var(--g1);width:46px;}
+    .lcard .lt{font-family:var(--hd);font-weight:400;font-size:22px;letter-spacing:.05em;color:#fff;line-height:1.1;}
+    .lcard .ld{font-size:13px;color:var(--ink3);margin-top:3px;}
+    .lcard .la{margin-left:auto;font-size:18px;color:var(--ink3);}
+    .lcard.v .la{color:#62d09a;}
+    .quizcard{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:var(--card);border:1px solid rgba(201,168,76,.35);border-radius:18px;padding:22px 26px;margin-top:22px;}
+    .quizcard.pass{border-color:rgba(63,165,111,.5);background:rgba(63,165,111,.07);}
+    .quizcard h3{font-family:var(--hd);font-weight:400;font-size:30px;letter-spacing:.06em;color:#fff;}
+    .quizcard p{font-style:normal;font-size:14px;color:var(--ink3);font-family:var(--body);margin-top:2px;}
+
+    /* quiz */
+    .qcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:16px;}
+    .qcard .qq{font-family:var(--body);font-style:normal;font-size:17px;font-weight:600;color:var(--ink);line-height:1.5;margin-bottom:14px;}
+    .qcard .qq span{font-family:var(--hd);font-size:24px;color:var(--g1);margin-right:8px;font-weight:400;}
+    .answer-btn{font-family:var(--body)!important;font-size:15.5px!important;border-radius:12px!important;padding:13px 16px!important;}
+    .result-box{border-radius:18px;}
+
+    .empty-module{text-align:center;padding:4rem 2rem;}
+    .toast-wrap{z-index:999;}
+
+    /* mobile */
+    .mtop{display:none;}
+    @media(max-width:900px){
+      .layout{padding:12px 12px 0;gap:0;display:block;}
+      .mtop{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50;}
+      .mtop button{background:none;border:1px solid var(--line2);color:var(--g2);border-radius:10px;padding:6px 12px;font-size:16px;cursor:pointer;}
+      .mtop .bar{flex:1;margin:0;} .mtop span{font-size:12px;font-weight:700;color:var(--g2);}
+      .sidebar{position:fixed;left:-320px;top:0;height:100vh;max-height:100vh;width:300px;z-index:400;transition:left .28s ease;border-radius:0 18px 18px 0;}
+      .sidebar.mobile-open{left:0;box-shadow:4px 0 28px rgba(0,0,0,.6);}
+      .mobile-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:399;} .mobile-overlay.visible{display:block;}
+      .panel{padding:20px 18px;} .title{font-size:clamp(40px,12vw,60px);}
+      .lnav{bottom:8px;padding:10px;} .nbtn{padding:10px 14px;font-size:17px;} .lnav .mid{display:none;}
+      .stp{min-width:70px;} .stp-t{display:none;}
     }
-
-    /* Section labels */
-    .section-bar { font-family:var(--cinzel); font-size:10px; font-weight:600; letter-spacing:.14em; text-transform:uppercase; color:var(--text3); margin-bottom:10px; padding-bottom:8px; border-bottom:1px solid var(--border); }
-
-    /* Quiz */
-    .result-box { padding:1.5rem; border-radius:var(--radius-lg); text-align:center; margin-top:1rem; border:1px solid; }
-    .result-pass { background:var(--success-bg); border-color:var(--success-border); }
-    .result-fail { background:var(--danger-bg); border-color:var(--danger-border); }
-    @media(max-width:600px){
-      .result-box{padding:1rem;}
-      .answer-btn{font-size:13px;padding:10px 12px;}
-    }
-
-    /* Empty state */
-    .empty-module { text-align:center; padding:4rem 2rem; }
-    .empty-module p { font-family:var(--serif); font-style:italic; color:var(--text3); margin-top:1rem; }
-
-    /* Mobile toggle */
-    .mobile-sidebar-btn { display:none; position:fixed; bottom:1.5rem; left:1.5rem; z-index:200; }
-    @media(max-width:768px){ .mobile-sidebar-btn{display:flex;} }
   </style>
-<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
   <div id="nav-placeholder"></div>
-  <div class="loading-wrap" id="loading"><div class="spinner"></div><p>Loading modules...</p></div>
-
-  <!-- Mobile overlay -->
+  <div class="loading-wrap" id="loading"><div class="spinner"></div><p>Loading your training...</p></div>
   <div class="mobile-overlay" id="mobile-overlay" onclick="window.closeMobileSidebar && window.closeMobileSidebar()"></div>
 
   <div id="app" style="display:none;">
-    <!-- Overall progress bar -->
-    <div style="background:var(--surface);border-bottom:1px solid var(--border);padding:10px 1.5rem;display:flex;align-items:center;gap:1rem;">
-      <!-- Mobile menu button -->
-      <button class="mobile-menu-btn" id="mobile-menu-btn" onclick="openMobileSidebar()" style="display:none;background:none;border:none;color:var(--gold);font-size:18px;cursor:pointer;padding:0;flex-shrink:0;line-height:1;" aria-label="Open menu">☰</button>
-      <span style="font-family:var(--cinzel);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);white-space:nowrap;">Overall Progress</span>
-      <div class="prog-track" style="flex:1;"><div class="prog-fill" id="overall-prog-fill" style="width:0%"></div></div>
-      <span id="overall-prog-label" style="font-family:var(--cinzel);font-size:10px;letter-spacing:.06em;color:var(--gold);white-space:nowrap;">0%</span>
+    <div class="mtop">
+      <button onclick="openMobileSidebar()" aria-label="Open menu">☰</button>
+      <div class="bar"><i id="m-prog-fill" style="width:0%"></i></div>
+      <span id="m-prog-label">0%</span>
     </div>
-
     <div class="layout">
-      <!-- Sidebar toggle -->
-      <button class="sidebar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Hide/show sidebar">◀</button>
-
-      <!-- Sidebar -->
-      <div class="sidebar" id="sidebar">
-        <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--border);">
-          <div style="font-family:var(--cinzel);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text3);">Modules</div>
+      <aside class="sidebar" id="sidebar">
+        <div class="sb-head" onclick="showDashboard()" title="Course home">
+          <div class="sb-title">Host Training Course <small id="sb-pct">0%</small></div>
+          <div class="bar"><i id="overall-prog-fill" style="width:0%"></i></div>
         </div>
         <div id="sidebar-modules"></div>
-      </div>
-
-      <!-- Main content -->
-      <div class="content-area" id="content-area">
-        <div class="empty-module">
-          <div style="font-size:2rem;">✦</div>
-          <p>Select a module from the sidebar to begin.</p>
-        </div>
-      </div>
+      </aside>
+      <main class="content-area" id="content-area"></main>
     </div>
   </div>
-
   <div class="toast-wrap" id="toast-wrap"></div>
 
   <script type="module">
     import { requireAuth, renderNav, doLogout, db, showToast, submitQuizFn, markVideoWatched, loadModules, loadUserProgress, getModuleStatus } from "./firebase-init.js";
-    import { doc, getDoc, getDocs, collection, query, orderBy, setDoc, serverTimestamp, arrayUnion } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { doc, getDoc, getDocs, collection, query, orderBy, setDoc, serverTimestamp, arrayUnion, arrayRemove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     window._logout = doLogout;
 
     const urlParams = new URLSearchParams(window.location.search);
     const isPreview = urlParams.get("preview") === "1";
     const previewModuleId = urlParams.get("id");
+    const previewSubId = urlParams.get("sub");
     const selectedCourse = urlParams.get("course") || "academy";
 
-    // Load modules from the correct Firestore collection for this course
+    const esc = s => String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    const validYt = id => !!id && !/^REPLACE/i.test(id) && /^[A-Za-z0-9_-]{6,}$/.test(id);
+
     async function loadCourseModules() {
-      if (selectedCourse === "academy") {
-        return loadModules(); // legacy flat collection
-      }
+      if (selectedCourse === "academy") return loadModules();
       const snap = await getDocs(query(collection(db,"training_courses",selectedCourse,"modules"),orderBy("order")))
         .catch(() => getDocs(collection(db,"training_courses",selectedCourse,"modules")));
       return snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order||0)-(b.order||0));
     }
 
-    // Load progress namespaced by course to avoid cross-course bleed
+    // Reads all of the trainee's progress docs; matched to modules once the module list is known
     async function loadCourseProgress(uid) {
-      // Use course-prefixed progress keys: "academy_module_1", "trivia_module_1", etc.
       const snap = await getDocs(collection(db,"users",uid,"progress"));
+      const raw = {};
+      snap.forEach(d => { raw[d.id] = d.data(); });
+      return raw;
+    }
+    function mapProgress(raw, modules) {
       const prog = {};
-      snap.forEach(d => {
-        const key = d.id;
-        // Match keys for this course (prefixed) or legacy unprefixed (academy only)
-        if (key.startsWith(selectedCourse + "_")) {
-          prog[key.replace(selectedCourse+"_","")] = d.data();
-        } else if (selectedCourse === "academy" && !key.includes("_")) {
-          // Legacy: academy progress stored without prefix
-          prog[key] = d.data();
-        }
+      modules.forEach(m => {
+        const d = selectedCourse === "academy"
+          ? (raw[m.id] || raw["academy_" + m.id])
+          : raw[selectedCourse + "_" + m.id];
+        if (d) prog[m.id] = d;
       });
       return prog;
     }
@@ -207,238 +299,154 @@
     let currentUser = null;
     let allModules = [], progress = {};
     let currentModuleId = null, currentSubmoduleId = null, currentView = null;
-    let moduleCache = {};
+    let moduleCache = {}, lessonIndex = {};
     let answers = {}, activeVid = 0;
-
-    // Track which modules are expanded — all open by default
     const openModules = new Set();
+    const progKey = moduleId => selectedCourse === "academy" ? moduleId : selectedCourse+"_"+moduleId;
 
     requireAuth(async (user, profile) => {
       currentUser = user;
       document.getElementById("nav-placeholder").innerHTML = renderNav(profile, profile.role === "admin");
-      // Add Back to Courses button to progress bar area
-      const backBtn = document.createElement("a");
-      backBtn.href = "courses.html";
-      backBtn.className = "btn btn-ghost btn-sm";
-      backBtn.textContent = "← Courses";
-      backBtn.style.cssText = "margin-right:auto;font-size:11px;";
-      // In preview mode, treat all modules as unlocked
-      [allModules, progress] = await Promise.all([
+      let rawProgress;
+      [allModules, rawProgress] = await Promise.all([
         loadCourseModules(),
         isPreview ? Promise.resolve({}) : loadCourseProgress(user.uid)
       ]);
+      progress = mapProgress(rawProgress, allModules);
+      await Promise.all(allModules.map(m => fetchLessonIndex(m.id)));
 
       renderSidebar();
       renderOverallProgress();
-
       document.getElementById("loading").style.display = "none";
       document.getElementById("app").style.display = "block";
 
-      // Show preview banner for admins in preview mode (after app is visible)
       if (isPreview && profile.role === "admin") {
         const banner = document.createElement("div");
-        banner.style.cssText = "background:var(--gold-dim);border-bottom:1px solid var(--gold-border);padding:8px 1.5rem;display:flex;align-items:center;justify-content:space-between;";
-        banner.innerHTML = `
-          <span style="font-family:var(--cinzel);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);">
-            👁 Admin preview — trainees see this page without the top banner
-          </span>
-          <a href="admin.html" class="btn btn-ghost btn-sm" style="font-size:10px;">← Back to admin</a>`;
+        banner.style.cssText = "background:rgba(201,168,76,.1);border-bottom:1px solid rgba(201,168,76,.3);padding:8px 1.5rem;display:flex;align-items:center;justify-content:space-between;";
+        banner.innerHTML = `<span style="font-family:var(--body);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--g2);">Admin preview — trainees see this page without the top banner</span><a href="admin.html" class="btn btn-ghost btn-sm" style="font-size:10px;">← Back to admin</a>`;
         document.getElementById("app").insertAdjacentElement("afterbegin", banner);
       }
 
-      // Auto-load the module from URL param (preview mode) — deferred so all functions are ready
-      if (previewModuleId) {
-        setTimeout(async () => {
-          const mod = allModules.find(m => m.id === previewModuleId);
-          if (mod) await selectModuleIntro(previewModuleId);
-        }, 100);
-      }
+      if (previewModuleId && previewSubId) await showSubmodule(previewModuleId, previewSubId);
+      else if (previewModuleId) await selectModuleIntro(previewModuleId);
+      else showDashboard();
     });
 
-    // ── Overall progress ──────────────────────────────────────────────────────
-    function renderOverallProgress() {
-      const passed = allModules.filter(m => progress[m.id]?.status === "passed").length;
-      const pct = allModules.length ? Math.round((passed / allModules.length) * 100) : 0;
-      document.getElementById("overall-prog-fill").style.width = pct + "%";
-      document.getElementById("overall-prog-label").textContent = `${passed}/${allModules.length} modules`;
+    // ── Lightweight lesson list (titles only) used by the sidebar, dashboard and progress ──
+    function getModuleCollBase(moduleId) {
+      if (selectedCourse === "academy") return ["training_modules", moduleId];
+      return ["training_courses", selectedCourse, "modules", moduleId];
     }
+    const _idxPending = {};
+    function fetchLessonIndex(moduleId) {
+      if (lessonIndex[moduleId]) return Promise.resolve(lessonIndex[moduleId]);
+      if (!_idxPending[moduleId]) {
+        _idxPending[moduleId] = (async () => {
+          try {
+            const snap = await getOrdered(collection(db,...getModuleCollBase(moduleId),"submodules"));
+            lessonIndex[moduleId] = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+          } catch(e) { lessonIndex[moduleId] = []; }
+          delete _idxPending[moduleId];
+          return lessonIndex[moduleId];
+        })();
+      }
+      return _idxPending[moduleId];
+    }
+    const lessonsOf = moduleId => lessonIndex[moduleId] || [];
+    const viewedOf = moduleId => (progress[moduleId]?.viewedSubmodules || []);
+    const modStatus = idx => isPreview ? "available" : getModuleStatus(allModules, progress, idx);
+    function moduleViewedCount(moduleId) {
+      const ids = lessonsOf(moduleId).map(l => l.id);
+      return viewedOf(moduleId).filter(v => ids.includes(v)).length;
+    }
+    function overallPct() {
+      let total = 0, seen = 0;
+      allModules.forEach(m => { total += lessonsOf(m.id).length; seen += moduleViewedCount(m.id); });
+      return total ? Math.round(seen / total * 100) : 0;
+    }
+    function renderOverallProgress() {
+      const p = overallPct();
+      document.getElementById("overall-prog-fill").style.width = p + "%";
+      document.getElementById("sb-pct").textContent = p + "% COMPLETE";
+      document.getElementById("m-prog-fill").style.width = p + "%";
+      document.getElementById("m-prog-label").textContent = p + "%";
+    }
+    const modTitle = (mod, idx) => (mod.title || ("Module " + (idx+1))).replace(/^\s*Module\s*\d+\s*[:\-—–.]*\s*/i, "");
 
     // ── Sidebar ───────────────────────────────────────────────────────────────
     function renderSidebar() {
       const container = document.getElementById("sidebar-modules");
       container.innerHTML = "";
       allModules.forEach((mod, idx) => {
-        const status = isPreview ? "available" : getModuleStatus(allModules, progress, idx);
+        const status = modStatus(idx);
         const locked = status === "locked";
         const passed = status === "passed";
         const isOpen = openModules.has(mod.id);
         const isActive = currentModuleId === mod.id && currentView === "intro";
-
-        const modDiv = document.createElement("div");
-        modDiv.className = "mod-item";
-        modDiv.id = `sidebar-mod-${mod.id}`;
-
-        const labelClass = isActive ? "active" : (locked ? "locked" : "");
-
-        modDiv.innerHTML = `
-          <div class="mod-item-header ${isActive?"active":""}" id="modheader-${mod.id}">
-            ${passed ? `<span class="mod-done">✓</span>` : ""}
-            <div class="mod-label ${labelClass}"
-              onclick="${locked?"":"selectModuleIntro('"+mod.id+"')"}"
-            >${mod.title||"Module "+(idx+1)}</div>
-            ${!locked ? `<div class="mod-chevron ${isOpen?"open":""}" id="modchev-${mod.id}" onclick="toggleModuleOpen('${mod.id}')">▾</div>` : ""}
+        const div = document.createElement("div");
+        div.className = "mod-item";
+        div.id = `sidebar-mod-${mod.id}`;
+        div.innerHTML = `
+          <div class="mod-item-header ${isActive?"active":""}" id="modheader-${mod.id}" onclick="${locked?"":`selectModuleIntro('${mod.id}')`}">
+            <div class="mod-label ${isActive?"active":(locked?"locked":"")}">${idx+1}. ${esc(modTitle(mod, idx))}</div>
+            ${passed ? `<span class="mod-state ok">✓</span>` : (locked ? `<span class="mod-state">🔒</span>` : "")}
+            ${!locked ? `<span class="mod-chevron ${isOpen?"open":""}" id="modchev-${mod.id}" onclick="event.stopPropagation();toggleModuleOpen('${mod.id}')">▾</span>` : ""}
           </div>
           <div class="submod-list ${isOpen?"open":""}" id="submodlist-${mod.id}"></div>`;
-
-        container.appendChild(modDiv);
-        if (isOpen) loadSubmoduleSidebar(mod.id);
+        container.appendChild(div);
+        if (isOpen) renderSubmoduleSidebar(mod.id);
       });
     }
 
-    async function loadSubmoduleSidebar(moduleId) {
-      if (!moduleCache[moduleId]) await fetchModuleData(moduleId);
-      const cached = moduleCache[moduleId];
-      const loadingEl = document.getElementById(`submod-loading-${moduleId}`);
-      if (loadingEl) loadingEl.remove();
-
+    function renderSubmoduleSidebar(moduleId) {
       const list = document.getElementById(`submodlist-${moduleId}`);
       if (!list) return;
       list.innerHTML = "";
-
-      const submodules = cached.submodules || [];
-      const viewedSubs = progress[moduleId]?.viewedSubmodules || [];
-
-      if (submodules.length === 0 && (cached.videos||[]).length === 0) {
-        list.innerHTML = `<div style="padding:8px 12px 8px 44px;font-size:12px;color:var(--text3);font-family:var(--serif);font-style:italic;">Content coming soon</div>`;
-      }
-
-      // If no submodules but has videos, show direct video link
-      if (submodules.length === 0 && (cached.videos||[]).length > 0) {
+      const subs = lessonsOf(moduleId);
+      const viewed = viewedOf(moduleId);
+      subs.forEach(sub => {
+        const act = currentSubmoduleId === sub.id && currentView === "submodule";
         const item = document.createElement("div");
-        item.className = `submod-item ${currentSubmoduleId==="videos"?"active":""}`;
-        item.onclick = () => showVideos(moduleId);
-        item.innerHTML = `<div class="submod-dot ${viewedSubs.includes("videos")?"viewed":""}"></div><div class="submod-label ${currentSubmoduleId==="videos"?"active":""}">Videos (${cached.videos.length})</div>`;
+        item.className = `submod-item ${act?"active":""}`;
+        item.onclick = () => { if (window.innerWidth <= 900) closeMobileSidebar(); showSubmodule(moduleId, sub.id); };
+        const isV = viewed.includes(sub.id);
+        item.innerHTML = `<div class="ico ${act?"cur":(isV?"viewed":"")}">${isV&&!act?"✓":""}</div><div class="submod-label">${esc(sub.order||"")}&nbsp; ${esc(sub.title||"Untitled")}</div>`;
         list.appendChild(item);
-      }
-
-      submodules.forEach(sub => {
-        const isActiveSub = currentSubmoduleId===sub.id && currentView!=="subsection";
-        const item = document.createElement("div");
-        item.className = `submod-item ${isActiveSub?"active":""}`;
-        item.onclick = () => { if(window.innerWidth<=768) closeMobileSidebar(); showSubmodule(moduleId, sub.id); };
-        item.innerHTML = `
-          <div class="submod-dot ${viewedSubs.includes(sub.id)?"viewed":""}"></div>
-          <div class="submod-label ${isActiveSub?"active":""}">
-            ${sub.order ? sub.order+"  " : ""}${sub.title||"Untitled"}
-          </div>
-          ${(sub.subsections||[]).length > 0 ? `<span style="font-size:10px;color:var(--text3);">▾</span>` : ""}`;
-        list.appendChild(item);
-
-        // Sub-sub-modules (subsections) nested underneath
-        if ((sub.subsections||[]).length > 0) {
-          sub.subsections.forEach(ss => {
-            const isActiveSS = currentSubmoduleId===sub.id && currentView==="subsection" && window._activeSubsectionId===ss.id;
-            const ssItem = document.createElement("div");
-            ssItem.className = `subsub-item ${isActiveSS?"active":""}`;
-            ssItem.onclick = (e) => { e.stopPropagation(); showSubsection(moduleId, sub.id, ss.id); };
-            ssItem.innerHTML = `
-              <div class="subsub-dash ${isActiveSS?"active":""}"></div>
-              <div class="subsub-label ${isActiveSS?"active":""}">
-                ${ss.order ? ss.order+"  " : ""}${ss.title||"Untitled"}
-              </div>`;
-            list.appendChild(ssItem);
-          });
-        }
       });
-
-      // Quiz item in sidebar — always shown when questions exist
-      const quizPassed = progress[moduleId]?.status === "passed";
-      const hasQuestions = (cached.questions||[]).length > 0;
-      if (hasQuestions) {
-        const quizItem = document.createElement("div");
-        quizItem.className = `quiz-item ${currentView==="quiz"&&currentModuleId===moduleId?"active":""}`;
-        quizItem.onclick = () => { if(window.innerWidth<=768) closeMobileSidebar(); showQuiz(moduleId); };
-        quizItem.innerHTML = `
-          <div class="quiz-dot ${quizPassed?"passed":""}"></div>
-          <div class="quiz-label ${quizPassed?"passed":""}">${quizPassed?"✓ Quiz Passed":"Module Quiz"}</div>`;
-        list.appendChild(quizItem);
+      const cachedQ = moduleCache[moduleId]?.questions;
+      const hasQ = cachedQ ? cachedQ.length > 0 : ((allModules.find(m => m.id === moduleId) || {}).totalQuestions > 0);
+      if (hasQ && subs.length) {
+        const passed = progress[moduleId]?.status === "passed";
+        const q = document.createElement("div");
+        q.className = `submod-item quiz-item ${passed?"passed":""} ${currentView==="quiz"&&currentModuleId===moduleId?"active":""}`;
+        q.onclick = () => { if (window.innerWidth <= 900) closeMobileSidebar(); showQuiz(moduleId); };
+        q.innerHTML = `<div class="ico ${passed?"viewed":""}">${passed?"✓":""}</div><div class="submod-label">${passed?"Quiz passed":"Module Quiz"}</div>`;
+        list.appendChild(q);
       }
     }
 
-    // ── Update sidebar active state without full re-render ───────────────────
-    function updateSidebarActive(moduleId, submoduleId, subsectionId) {
-      // Clear all active states
-      document.querySelectorAll(".mod-item-header").forEach(h => h.classList.remove("active"));
-      document.querySelectorAll(".mod-label").forEach(l => l.classList.remove("active"));
-      document.querySelectorAll(".submod-item").forEach(i => i.classList.remove("active"));
-      document.querySelectorAll(".submod-label").forEach(l => l.classList.remove("active"));
-      document.querySelectorAll(".submod-dot").forEach(d => d.classList.remove("active"));
-      document.querySelectorAll(".subsub-item").forEach(i => i.classList.remove("active"));
-
-      if (!submoduleId) {
-        // Module intro active
-        const header = document.getElementById(`modheader-${moduleId}`);
-        if (header) {
-          header.classList.add("active");
-          header.querySelector(".mod-label")?.classList.add("active");
-        }
-      }
-      // Sub-items are re-rendered by loadSubmoduleSidebar so they'll pick up active state
-    }
-
-    // Click the title → load base page
     window.selectModuleIntro = async function(moduleId) {
-      if (window.innerWidth <= 768 && window.closeMobileSidebar) closeMobileSidebar();
-      // Update active highlight — remove old, set new
-      document.querySelectorAll(".mod-item-header").forEach(h => h.classList.remove("active"));
-      document.querySelectorAll(".mod-label").forEach(l => l.classList.remove("active"));
-      const header = document.getElementById(`modheader-${moduleId}`);
-      if (header) {
-        header.classList.add("active");
-        header.querySelector(".mod-label")?.classList.add("active");
-      }
-
-      currentModuleId = moduleId;
-      currentSubmoduleId = null;
-      currentView = "intro";
+      if (window.innerWidth <= 900 && window.closeMobileSidebar) closeMobileSidebar();
+      currentModuleId = moduleId; currentSubmoduleId = null; currentView = "intro";
+      openModules.add(moduleId);
+      renderSidebar();
       await showModuleIntro(moduleId);
     };
 
-    // Click the arrow → toggle open/closed, fully independent per module
-    window.toggleModuleOpen = async function(moduleId) {
+    window.toggleModuleOpen = function(moduleId) {
       const chev = document.getElementById(`modchev-${moduleId}`);
       const list = document.getElementById(`submodlist-${moduleId}`);
-
       if (openModules.has(moduleId)) {
-        // Close it
         openModules.delete(moduleId);
-        if (chev) chev.classList.remove("open");
-        if (list) { list.classList.remove("open"); list.innerHTML = ""; }
+        chev?.classList.remove("open"); list?.classList.remove("open");
       } else {
-        // Open it
         openModules.add(moduleId);
-        if (chev) chev.classList.add("open");
-        if (list) {
-          list.classList.add("open");
-          list.innerHTML = `<div style="padding:1rem;display:flex;justify-content:center;">
-            <div class="spinner" style="width:18px;height:18px;border-width:2px;"></div>
-          </div>`;
-          await loadSubmoduleSidebar(moduleId);
-        }
+        chev?.classList.add("open"); list?.classList.add("open");
+        renderSubmoduleSidebar(moduleId);
       }
     };
 
-    // Keep old toggleModule as alias for preview auto-open
-    window.toggleModule = async function(moduleId, locked) {
-      if (locked) { showToast("Complete the previous module first.", "info"); return; }
-      await selectModuleIntro(moduleId);
-    };
-
-    // ── Fetch module data ─────────────────────────────────────────────────────
-    function getModuleCollBase(moduleId) {
-      if (selectedCourse === "academy") return ["training_modules", moduleId];
-      return ["training_courses", selectedCourse, "modules", moduleId];
-    }
+    function topOfPage() { window.scrollTo({ top: 0, behavior: "smooth" }); }
 
     const _pending = {};
     function sortByOrder(snap){
@@ -460,484 +468,365 @@
           getOrdered(collection(db,...base,"videos")).catch(()=>({docs:[]})),
           getOrdered(collection(db,...base,"questions")).catch(()=>({docs:[]})),
         ]);
-
-      const submodules = await Promise.all(subSnap.docs.map(async d => {
-        const sub = {id:d.id,...d.data()};
-        const [subVidSnap, subImgSnap, subSubSnap] = await Promise.all([
-          getOrdered(collection(db,...getModuleCollBase(moduleId),"submodules",d.id,"videos")).catch(()=>({docs:[]})),
-          getOrdered(collection(db,...getModuleCollBase(moduleId),"submodules",d.id,"images")).catch(()=>({docs:[]})),
-          getOrdered(collection(db,...getModuleCollBase(moduleId),"submodules",d.id,"subsections")).catch(()=>({docs:[]})),
-        ]);
-        sub.videos = subVidSnap.docs.map(v=>({id:v.id,...v.data()}));
-        sub.images = subImgSnap.docs.map(i=>({id:i.id,...i.data()}));
-        // Parse blocksJson into sub.blocks so the trainee view can render them
-        if (sub.blocksJson) {
-          try { sub.blocks = JSON.parse(sub.blocksJson); } catch(e) { sub.blocks = []; }
-        } else {
-          sub.blocks = [];
-        }
-        // Load each sub-sub-module's videos and images
-        sub.subsections = await Promise.all(subSubSnap.docs.map(async ss => {
-          const ssData = {id:ss.id,...ss.data()};
-          const [ssVids, ssImgs] = await Promise.all([
-            getOrdered(collection(db,...getModuleCollBase(moduleId),"submodules",d.id,"subsections",ss.id,"videos")).catch(()=>({docs:[]})),
-            getOrdered(collection(db,...getModuleCollBase(moduleId),"submodules",d.id,"subsections",ss.id,"images")).catch(()=>({docs:[]})),
+        const submodules = await Promise.all(subSnap.docs.map(async d => {
+          const sub = {id:d.id,...d.data()};
+          const [subVidSnap, subImgSnap, subSubSnap] = await Promise.all([
+            getOrdered(collection(db,...base,"submodules",d.id,"videos")).catch(()=>({docs:[]})),
+            getOrdered(collection(db,...base,"submodules",d.id,"images")).catch(()=>({docs:[]})),
+            getOrdered(collection(db,...base,"submodules",d.id,"subsections")).catch(()=>({docs:[]})),
           ]);
-          ssData.videos = ssVids.docs.map(v=>({id:v.id,...v.data()}));
-          ssData.images = ssImgs.docs.map(i=>({id:i.id,...i.data()}));
-          return ssData;
+          sub.videos = subVidSnap.docs.map(v=>({id:v.id,...v.data()}));
+          sub.images = subImgSnap.docs.map(i=>({id:i.id,...i.data()}));
+          if (sub.blocksJson) { try { sub.blocks = JSON.parse(sub.blocksJson); } catch(e) { sub.blocks = []; } }
+          else sub.blocks = [];
+          sub.subsections = await Promise.all(subSubSnap.docs.map(async ss => {
+            const ssData = {id:ss.id,...ss.data()};
+            const [ssVids, ssImgs] = await Promise.all([
+              getOrdered(collection(db,...base,"submodules",d.id,"subsections",ss.id,"videos")).catch(()=>({docs:[]})),
+              getOrdered(collection(db,...base,"submodules",d.id,"subsections",ss.id,"images")).catch(()=>({docs:[]})),
+            ]);
+            ssData.videos = ssVids.docs.map(v=>({id:v.id,...v.data()}));
+            ssData.images = ssImgs.docs.map(i=>({id:i.id,...i.data()}));
+            return ssData;
+          }));
+          return sub;
         }));
-        return sub;
-      }));
-
-      moduleCache[moduleId] = {
+        moduleCache[moduleId] = {
           submodules,
           videos: vidSnap.docs.map(d=>({id:d.id,...d.data()})),
           questions: queSnap.docs.map(d=>({id:d.id,...d.data()})),
         };
+        lessonIndex[moduleId] = submodules;
       } catch(e) {
         console.error("fetchModuleData error:", e);
         moduleCache[moduleId] = { submodules:[], videos:[], questions:[] };
-        throw e; // re-throw so showModuleIntro can catch it
+        throw e;
       }
     }
 
-    // ── Content rendering ─────────────────────────────────────────────────────
-    async function showModuleIntro(moduleId) {
-      // Show spinner in content area while loading
-      const contentArea = document.getElementById("content-area");
-      contentArea.innerHTML = `<div class="content-body"><div style="display:flex;justify-content:center;padding:4rem;"><div class="spinner"></div></div></div>`;
-
-      try {
-        if (!moduleCache[moduleId]) await fetchModuleData(moduleId);
-      } catch(e) {
-        contentArea.innerHTML = `<div class="content-body"><p style="color:var(--danger);font-family:var(--font);">Error loading module — please refresh and try again.<br><small>${e.message}</small></p></div>`;
-        return;
-      }
-
-      const mod = allModules.find(m=>m.id===moduleId);
-      const cached = moduleCache[moduleId];
-      if (!mod || !cached) {
-        contentArea.innerHTML = `<div class="content-body"><p style="color:var(--text3);font-family:var(--serif);font-style:italic;">Module not found.</p></div>`;
-        return;
-      }
-      currentView = "intro";
-
-      try {
-      const viewedSubs = progress[moduleId]?.viewedSubmodules || [];
-      const allSubsVisited = cached.submodules.length === 0 ||
-        cached.submodules.every(s => viewedSubs.includes(s.id));
-
-      // Banner goes full width OUTSIDE the padded body
-      let bannerHtml = "";
-      if (mod.bannerImage) {
-        bannerHtml = `<div class="banner-hero-wrap"><img src="${mod.bannerImage}" class="banner-hero" alt="${mod.title||""}"/></div>`;
-      }
-
-      let html = "";
-
-      // Navigation buttons
-
-
-      html += `<p style="font-family:var(--cinzel);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:8px;font-style:normal;">Module ${allModules.indexOf(mod)+1}</p>`;
-      html += `<h1 class="gold-text" style="margin-bottom:1rem;">${mod.title||""}</h1>`;
-      if (mod.description) html += `<p style="margin-bottom:1.5rem;font-size:17px;line-height:1.7;">${mod.description}</p>`;
-
-      if (mod.content) {
-        const blocks = mod.content.split("\n\n").filter(b=>b.trim());
-        blocks.forEach(b => { html += renderContentBlock(b); });
-      }
-
-      html += `<div class="ornament"><div class="ornament-line"></div><div class="ornament-diamond"></div><div class="ornament-line"></div></div>`;
-
-      if (cached.submodules.length > 0) {
-        html += `<p style="font-family:var(--cinzel);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:1rem;font-style:normal;">In this module</p>`;
-        html += `<div style="display:flex;flex-direction:column;gap:8px;">`;
-        cached.submodules.forEach(sub => {
-          const visited = viewedSubs.includes(sub.id);
-          html += `<div onclick="showSubmodule('${moduleId}','${sub.id}')" style="padding:12px 16px;background:var(--surface);border:1px solid ${visited?"var(--gold-border)":"var(--border)"};border-radius:var(--radius);cursor:pointer;transition:border-color .15s;display:flex;align-items:center;gap:12px;" onmouseover="this.style.borderColor='var(--gold-border)'" onmouseout="this.style.borderColor='${visited?"var(--gold-border)":"var(--border)"}'">
-            <div style="font-family:var(--cinzel);font-size:11px;color:var(--gold);font-weight:600;">${sub.order||""}</div>
-            <div style="flex:1;">
-              <div style="font-family:var(--cinzel);font-size:15px;font-weight:600;color:var(--text);">${sub.title||""}</div>
-              ${sub.description?`<div style="font-size:12px;color:var(--text3);font-family:var(--font);">${sub.description}</div>`:""}
-            </div>
-            ${visited ? `<span style="color:var(--gold);font-size:11px;font-family:var(--cinzel);">✓</span>` : `<div style="margin-left:auto;color:var(--text3);">→</div>`}
-          </div>`;
-        });
-        html += `</div>`;
-      } else if (cached.videos.length > 0) {
-        html += renderVideosSection(cached.videos, moduleId, null);
-      }
-
-      // Quiz CTA — always shown when questions exist, never locked
-      if (cached.questions.length > 0) {
-        html += `<div class="ornament" style="margin-top:2rem;"><div class="ornament-line"></div><div class="ornament-diamond"></div><div class="ornament-line"></div></div>`;
-        const quizPassed = progress[moduleId]?.status === "passed";
-        const quizScore = progress[moduleId]?.quizScore;
-        const totalQ = mod.totalQuestions || cached.questions.length;
-        const passingScore = mod.passingScore || 4;
-        const attempts = progress[moduleId]?.attempts || 0;
-        if (quizPassed) {
-          html += `<div style="background:var(--success-bg);border:1px solid var(--success-border);border-radius:var(--radius-lg);padding:1.25rem 1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
-            <div>
-              <div style="font-family:var(--cinzel);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--success);margin-bottom:4px;">Module Quiz</div>
-              <div style="font-family:var(--display);font-size:1.3rem;letter-spacing:.06em;color:var(--success);">✓ Passed — ${quizScore}/${totalQ}</div>
-            </div>
-            <button class="btn btn-ghost btn-sm" onclick="showQuiz('${moduleId}')">Review quiz</button>
-          </div>`;
-        } else {
-          html += `<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem 1.5rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
-            <div>
-              <div style="font-family:var(--cinzel);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:4px;">Module Quiz</div>
-              <div style="font-family:var(--display);font-size:1.3rem;letter-spacing:.06em;color:var(--text);">${cached.questions.length} Questions</div>
-              <div style="font-size:13px;color:var(--text3);font-family:var(--font);margin-top:4px;">Score ${passingScore}/${totalQ} or higher to pass${attempts > 0 ? ` · Attempt ${attempts+1}` : ""}.</div>
-            </div>
-            <button class="btn btn-primary" onclick="showQuiz('${moduleId}')">${attempts > 0 ? "Retake Quiz" : "Take Quiz"} →</button>
-          </div>`;
+    // ── Rich text (plain-text markup the admin can type; raw HTML still works) ──
+    function inline(s) {
+      const keep = [];
+      let t = esc(s)
+        .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, (m, label, url) => { keep.push(`<a href="${url}" target="_blank" rel="noopener">${label}</a>`); return `\u0000${keep.length-1}\u0000`; })
+        .replace(/(https?:\/\/[^\s<)]+[^\s<).,;:!?])/g, (m, url) => { keep.push(`<a href="${url}" target="_blank" rel="noopener">${url}</a>`); return `\u0000${keep.length-1}\u0000`; });
+      return t.replace(/\u0000(\d+)\u0000/g, (m, n) => keep[+n]);
+    }
+    function renderRich(text, subId, bi, checked) {
+      if (/<[a-z][\s\S]*>/i.test(text)) return `<div class="rt-html">${text}</div>`;
+      const lines = text.replace(/\r/g, "").split("\n");
+      let out = "", i = 0;
+      while (i < lines.length) {
+        const ln = lines[i];
+        if (!ln.trim()) { i++; continue; }
+        let m;
+        if ((m = ln.match(/^#\s+(.+)/))) { out += `<h3 class="rt-h">${inline(m[1])}</h3>`; i++; continue; }
+        if (/^>\s?/.test(ln)) {
+          let q = "";
+          while (i < lines.length && /^>\s?/.test(lines[i])) { q += `<q>“${inline(lines[i].replace(/^>\s?/, ""))}”</q>`; i++; }
+          out += `<div class="say"><div class="say-l">SAY IT</div>${q}</div>`;
+          continue;
         }
+        if (/^\d+\.\s/.test(ln)) {
+          let li = "", n = 0;
+          while (i < lines.length && /^\d+\.\s/.test(lines[i])) {
+            n++;
+            const txt = lines[i].replace(/^\d+\.\s/, ""); i++;
+            let kids = "";
+            while (i < lines.length && /^\s+-\s/.test(lines[i])) { kids += `<li>${inline(lines[i].replace(/^\s+-\s/, ""))}</li>`; i++; }
+            const key = `${subId}|${bi}|${n}`;
+            li += `<li class="step ${checked.has(key)?"done":""}" data-k="${esc(key)}" onclick="toggleStep(this)"><span class="chk">${n}</span><div class="step-body">${inline(txt)}${kids?`<ul>${kids}</ul>`:""}</div></li>`;
+          }
+          out += `<ol class="steps">${li}</ol>`;
+          continue;
+        }
+        if (/^\[(do|dont)\]\s/i.test(ln)) {
+          const dos = [], donts = [];
+          while (i < lines.length && /^\[(do|dont)\]\s/i.test(lines[i])) {
+            const mm = lines[i].match(/^\[(do|dont)\]\s+(.*)/i);
+            (mm[1].toLowerCase() === "do" ? dos : donts).push(`<li>${inline(mm[2])}</li>`); i++;
+          }
+          out += `<div class="dd">${dos.length?`<div class="do"><h4>DO</h4><ul>${dos.join("")}</ul></div>`:""}${donts.length?`<div class="dont"><h4>DON'T</h4><ul>${donts.join("")}</ul></div>`:""}</div>`;
+          continue;
+        }
+        if ((m = ln.match(/^(TIP|WARNING|NOTE):\s*(.*)/))) {
+          const k = m[1] === "TIP" ? "tip" : (m[1] === "WARNING" ? "warn" : "note");
+          out += `<div class="call ${k}"><span class="ci">${m[1]}</span><div>${inline(m[2])}</div></div>`; i++; continue;
+        }
+        if (/^-\s/.test(ln)) {
+          let li = "";
+          while (i < lines.length && /^-\s/.test(lines[i])) { li += `<li>${inline(lines[i].replace(/^-\s/, ""))}</li>`; i++; }
+          out += `<ul class="rt-ul">${li}</ul>`;
+          continue;
+        }
+        let p = [];
+        while (i < lines.length && lines[i].trim() && !/^(#\s|>\s?|\d+\.\s|-\s|\[(do|dont)\]\s|(TIP|WARNING|NOTE):)/i.test(lines[i])) { p.push(inline(lines[i])); i++; }
+        out += `<p>${p.join("<br/>")}</p>`;
       }
-
-      // Render: banner full width on top, then padded body content
-      contentArea.innerHTML = bannerHtml + `<div class="content-body">${html}</div>`;
-      } catch(err) {
-        console.error("showModuleIntro render error:", err);
-        contentArea.innerHTML = `<div class="content-body"><p style="color:var(--danger);font-family:var(--font);">Could not show this module.<br><small>${err.message}</small></p></div>`;
-      }
+      return out;
     }
 
+    window.toggleStep = function(el) {
+      const key = el.dataset.k;
+      const on = !el.classList.contains("done");
+      el.classList.toggle("done", on);
+      const moduleId = currentModuleId;
+      if (!progress[moduleId]) progress[moduleId] = {};
+      const arr = progress[moduleId].checkedSteps = progress[moduleId].checkedSteps || [];
+      const at = arr.indexOf(key);
+      if (on && at < 0) arr.push(key);
+      if (!on && at >= 0) arr.splice(at, 1);
+      updateLessonBar();
+      if (isPreview) return;
+      setDoc(doc(db,"users",currentUser.uid,"progress",progKey(moduleId)),
+        { checkedSteps: on ? arrayUnion(key) : arrayRemove(key) }, { merge:true }).catch(e => console.warn("step save failed:", e));
+    };
+    function updateLessonBar() {
+      const all = document.querySelectorAll(".step"), done = document.querySelectorAll(".step.done");
+      const fill = document.getElementById("lp-fill"), lab = document.getElementById("lp-label"), pct = document.getElementById("lp-pct");
+      if (!fill) return;
+      const p = all.length ? Math.round(done.length / all.length * 100) : 0;
+      fill.style.width = p + "%"; if (pct) pct.textContent = p + "%";
+      if (lab) lab.textContent = `${done.length} of ${all.length} steps done`;
+    }
+
+    function videoCard(title, ytId, label) {
+      return `<div class="vid"><div class="vid-ratio"><iframe src="https://www.youtube.com/embed/${ytId}?rel=0" loading="lazy" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe></div>${title?`<div class="vid-cap"><i>${label||"Video"}</i><b>${esc(title)}</b></div>`:""}</div>`;
+    }
+
+    function stepperHtml(moduleId, curId) {
+      const subs = lessonsOf(moduleId), viewed = viewedOf(moduleId);
+      return `<div class="stepper">${subs.map((s, n) => `<div class="stp ${s.id===curId?"cur":(viewed.includes(s.id)?"viewed":"")}" onclick="showSubmodule('${moduleId}','${s.id}')"><div class="stp-c">${viewed.includes(s.id)&&s.id!==curId?"✓":n+1}</div><div class="stp-t">${esc(s.title||"")}</div></div>`).join("")}</div>`;
+    }
+
+    // ── Lesson page ───────────────────────────────────────────────────────────
     async function showSubmodule(moduleId, submoduleId) {
-      const contentArea = document.getElementById("content-area");
-      contentArea.innerHTML = `<div class="content-body"><div style="display:flex;justify-content:center;padding:4rem;"><div class="spinner"></div></div></div>`;
-      try {
-        if (!moduleCache[moduleId]) await fetchModuleData(moduleId);
-      } catch(e) {
-        contentArea.innerHTML = `<div class="content-body"><p style="color:var(--danger);font-family:var(--font);">Error loading — please refresh.<br><small>${e.message}</small></p></div>`;
-        return;
-      }
+      const ca = document.getElementById("content-area");
+      ca.innerHTML = `<div class="page"><div style="display:flex;justify-content:center;padding:4rem;"><div class="spinner"></div></div></div>`;
+      try { if (!moduleCache[moduleId]) await fetchModuleData(moduleId); }
+      catch(e) { ca.innerHTML = `<div class="page"><p style="color:var(--danger);">Error loading — please refresh.<br><small>${esc(e.message)}</small></p></div>`; return; }
       const cached = moduleCache[moduleId];
-      const sub = cached.submodules.find(s=>s.id===submoduleId);
-      if (!sub) { contentArea.innerHTML = `<div class="content-body"><p style="color:var(--text3);">Section not found.</p></div>`; return; }
+      const sub = cached.submodules.find(s => s.id === submoduleId);
+      if (!sub) { ca.innerHTML = `<div class="page"><p style="color:var(--ink3);">Lesson not found.</p></div>`; return; }
 
-      currentModuleId = moduleId;
-      currentSubmoduleId = submoduleId;
-      currentView = "submodule";
-
-      // Make sure this module is open in sidebar
+      currentModuleId = moduleId; currentSubmoduleId = submoduleId; currentView = "submodule";
       openModules.add(moduleId);
 
-      // Mark as viewed
-      const viewedSubs = progress[moduleId]?.viewedSubmodules || [];
+      const viewedSubs = viewedOf(moduleId);
       if (!viewedSubs.includes(submoduleId)) {
         viewedSubs.push(submoduleId);
         if (!progress[moduleId]) progress[moduleId] = {};
         progress[moduleId].viewedSubmodules = viewedSubs;
-        const vKey = selectedCourse === "academy" ? moduleId : selectedCourse+"_"+moduleId;
-        setDoc(doc(db,"users",currentUser.uid,"progress",vKey),
-          {viewedSubmodules: arrayUnion(submoduleId), startedAt: serverTimestamp()},
-          {merge:true}).catch(e=>console.warn("progress save failed:",e));
+        if (!isPreview) setDoc(doc(db,"users",currentUser.uid,"progress",progKey(moduleId)),
+          { viewedSubmodules: arrayUnion(submoduleId), startedAt: serverTimestamp() }, { merge:true }).catch(e => console.warn("progress save failed:", e));
       }
+      renderSidebar(); renderOverallProgress();
 
-      // Update sidebar active state without re-rendering (preserves all open modules)
-      updateSidebarActive(moduleId, submoduleId, null);
-      if (!openModules.has(moduleId)) {
-        openModules.add(moduleId);
-        const chev = document.getElementById(`modchev-${moduleId}`);
-        const list = document.getElementById(`submodlist-${moduleId}`);
-        if (chev) chev.classList.add("open");
-        if (list) list.classList.add("open");
-      }
-      await loadSubmoduleSidebar(moduleId);
+      const mod = allModules.find(m => m.id === moduleId);
+      const mIdx = allModules.indexOf(mod);
+      const subs = cached.submodules;
+      const sIdx = subs.indexOf(sub);
+      const checked = new Set(progress[moduleId]?.checkedSteps || []);
 
-      const bannerHtml = sub.bannerImage
-        ? `<div class="banner-hero-wrap"><img src="${sub.bannerImage}" class="banner-hero" alt="${sub.title||""}"/></div>`
-        : "";
+      let body = "", textBuf = "";
+      const flush = () => { if (textBuf) { body += `<section class="panel">${textBuf}</section>`; textBuf = ""; } };
+      (sub.blocks || []).forEach((b, bi) => {
+        if (b.type === "text" && b.text && b.text.trim()) textBuf += renderRich(b.text, sub.id, bi, checked);
+        else if (b.type === "image" && b.url) { flush(); const w = (b.scale && b.scale < 100) ? b.scale + "%" : "100%"; body += `<figure class="fig"><img src="${esc(b.url)}" style="width:${w};margin:0 auto;" alt="${esc(b.caption||"")}"/>${b.caption?`<figcaption>${esc(b.caption)}</figcaption>`:""}</figure>`; }
+        else if (b.type === "video" && validYt(b.youtubeId)) { flush(); body += videoCard(b.title, b.youtubeId); }
+      });
+      flush();
+      if (!(sub.blocks||[]).length && sub.content) body += `<section class="panel">${renderRich(sub.content, sub.id, 0, checked)}</section>`;
+      (sub.images || []).forEach(img => { if (img.url) body += `<figure class="fig"><img src="${esc(img.url)}" alt="${esc(img.caption||"")}"/>${img.caption?`<figcaption>${esc(img.caption)}</figcaption>`:""}</figure>`; });
+      const legacyVids = (sub.videos || []).filter(v => validYt(v.youtubeId));
+      legacyVids.forEach(v => { body += videoCard(v.title, v.youtubeId); });
+      (sub.subsections || []).forEach(ss => { body += `<section class="panel" style="cursor:pointer" onclick="showSubsection('${moduleId}','${sub.id}','${ss.id}')"><h3 class="rt-h">${esc(ss.order||"")} ${esc(ss.title||"")}</h3></section>`; });
 
-      let html = "";
+      const prev = subs[sIdx-1], next = subs[sIdx+1];
+      const nextLabel = next ? "Complete &amp; Next ›" : (cached.questions.length ? "Take the Quiz ›" : (allModules[mIdx+1] ? "Next Module ›" : "Finish ›"));
+      const hero = sub.bannerImage ? `<div style="border-radius:18px;overflow:hidden;margin-bottom:20px;border:1px solid var(--line2);"><img src="${esc(sub.bannerImage)}" style="width:100%;display:block;" alt=""/></div>` : "";
 
-      html += `<p style="font-family:var(--cinzel);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:8px;font-style:normal;">${sub.order||""}</p>`;
-      html += `<h1 class="gold-text" style="margin-bottom:1rem;">${sub.title||""}</h1>`;
-      if (sub.description) html += `<p style="margin-bottom:1.5rem;">${sub.description}</p>`;
-
-      // Render from blocksJson first (new format), fall back to content string
-      if (sub.blocks && sub.blocks.length) {
-        sub.blocks.forEach(b => {
-          if (b.type==="text" && b.text) {
-            const isHtml = b.text.includes("<") && b.text.includes(">");
-            html += isHtml
-              ? `<div class="content-block" style="font-style:normal;">${b.text}</div>`
-              : `<p class="content-block">${b.text.replace(/\n/g,"<br/>")}</p>`;
-          } else if (b.type==="image" && b.url) {
-            const imgW = (b.scale && b.scale < 100) ? b.scale+"%" : "100%";
-            html += `<div style="margin:1rem 0;"><img src="${b.url}" style="width:${imgW};max-width:100%;border-radius:12px;border:1px solid var(--border);display:block;"/></div>`;
-            if (b.caption) html += `<p class="content-img-caption">${b.caption}</p>`;
-          } else if (b.type==="video" && b.youtubeId) {
-            html += renderVideosSection([b], moduleId, submoduleId);
-          }
-        });
-      } else if (sub.content) {
-        const textBlocks = sub.content.split("\n\n").filter(b=>b.trim());
-        textBlocks.forEach(b => { html += renderContentBlock(b); });
-      }
-
-      // Images
-      if (sub.images && sub.images.length > 0) {
-        sub.images.forEach(img => {
-          html += `<img src="${img.url}" class="content-img" alt="${img.caption||""}"/>`;
-          if (img.caption) html += `<p class="content-img-caption">${img.caption}</p>`;
-        });
-      }
-
-      // Videos
-      if (sub.videos && sub.videos.length > 0) {
-        html += `<div class="ornament"><div class="ornament-line"></div><div class="ornament-diamond"></div><div class="ornament-line"></div></div>`;
-        html += renderVideosSection(sub.videos, moduleId, submoduleId);
-      }
-
-      // Navigation between submodules
-      const subIdx = cached.submodules.indexOf(sub);
-      const prevSub = cached.submodules[subIdx-1];
-      const nextSub = cached.submodules[subIdx+1];
-      html += `<div class="ornament" style="margin-top:2rem;"><div class="ornament-line"></div><div class="ornament-diamond"></div><div class="ornament-line"></div></div>`;
-      html += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:1rem;">`;
-      html += prevSub
-        ? `<button class="btn btn-ghost" onclick="showSubmodule('${moduleId}','${prevSub.id}')">← ${prevSub.title}</button>`
-        : `<button class="btn btn-ghost" onclick="showModuleIntro('${moduleId}')">← Module Overview</button>`;
-      if (nextSub) {
-        html += `<button class="btn btn-primary" onclick="showSubmodule('${moduleId}','${nextSub.id}')">${nextSub.title} →</button>`;
-      } else if (cached.questions.length > 0) {
-        html += `<button class="btn btn-primary" onclick="showQuiz('${moduleId}')">Take Quiz →</button>`;
-      }
-      html += `</div>`;
-
-      document.getElementById("content-area").innerHTML = bannerHtml + `<div class="content-body">${html}</div>`;
-      setupVideoPlayers();
+      ca.innerHTML = `<div class="page">
+        ${hero}
+        <div class="eyebrow">Module ${mIdx+1}: ${esc(modTitle(mod, mIdx))}<span class="dot"></span>Lesson ${sIdx+1} of ${subs.length}</div>
+        <h1 class="title">${esc(sub.title||"")}</h1>
+        ${sub.description ? `<p class="tagline">${esc(sub.description)}</p>` : ""}
+        ${stepperHtml(moduleId, submoduleId)}
+        <div class="lp" id="lp"><b>LESSON PROGRESS <em id="lp-pct" style="font-style:normal;color:var(--g2)">0%</em></b><div class="bar"><i id="lp-fill" style="width:0%"></i></div><span id="lp-label"></span></div>
+        ${body}
+        <div class="lnav">
+          <button class="nbtn" ${prev?`onclick="showSubmodule('${moduleId}','${prev.id}')"`:`onclick="selectModuleIntro('${moduleId}')"`}>‹ ${prev?"Previous":"Overview"}</button>
+          <div class="mid">${sIdx+1} of ${subs.length}</div>
+          <button class="nbtn go" onclick="goNext('${moduleId}','${submoduleId}')">${nextLabel}</button>
+        </div>
+      </div>`;
+      if (!document.querySelector(".step")) document.getElementById("lp").style.display = "none";
+      updateLessonBar();
+      topOfPage();
+      legacyVids.forEach(v => setTimeout(() => { try { markVideoWatched(currentUser.uid, moduleId, v.id); } catch(e) {} }, 2500));
     }
 
-    // ── Show sub-sub-module (subsection) ──────────────────────────────────────
+    window.goNext = function(moduleId, submoduleId) {
+      const cached = moduleCache[moduleId]; const subs = cached.submodules;
+      const idx = subs.findIndex(s => s.id === submoduleId);
+      if (subs[idx+1]) return showSubmodule(moduleId, subs[idx+1].id);
+      if (cached.questions.length) return showQuiz(moduleId);
+      const mi = allModules.findIndex(m => m.id === moduleId);
+      if (allModules[mi+1] && modStatus(mi+1) !== "locked") return selectModuleIntro(allModules[mi+1].id);
+      return showDashboard();
+    };
+
     window.showSubsection = async function(moduleId, submoduleId, subsectionId) {
       if (!moduleCache[moduleId]) await fetchModuleData(moduleId);
       const cached = moduleCache[moduleId];
-      const sub = cached.submodules.find(s=>s.id===submoduleId);
-      const ss = sub?.subsections?.find(s=>s.id===subsectionId);
+      const sub = cached.submodules.find(s => s.id === submoduleId);
+      const ss = sub?.subsections?.find(s => s.id === subsectionId);
       if (!ss) return;
-
-      currentModuleId = moduleId;
-      currentSubmoduleId = submoduleId;
-      currentView = "subsection";
-      window._activeSubsectionId = subsectionId;
-
-      // Update sidebar active state without re-rendering
-      updateSidebarActive(moduleId, submoduleId, subsectionId);
-      if (!openModules.has(moduleId)) {
-        openModules.add(moduleId);
-        const chev = document.getElementById(`modchev-${moduleId}`);
-        const list = document.getElementById(`submodlist-${moduleId}`);
-        if (chev) chev.classList.add("open");
-        if (list) list.classList.add("open");
-      }
-      await loadSubmoduleSidebar(moduleId);
-
-      const bannerHtml2 = ss.bannerImage
-        ? `<div class="banner-hero-wrap"><img src="${ss.bannerImage}" class="banner-hero" alt="${ss.title||""}"/></div>`
-        : "";
-
-      let html = "";
-      if (isPreview) html += `<div style="margin-bottom:1rem;"><a href="admin.html" class="btn btn-ghost btn-sm">← Back to admin</a></div>`;
-
-      html += `<p style="font-family:var(--cinzel);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:8px;font-style:normal;">${ss.order||""}</p>`;
-      html += `<h1 class="gold-text" style="margin-bottom:1rem;">${ss.title||""}</h1>`;
-      if (ss.description) html += `<p style="margin-bottom:1.5rem;">${ss.description}</p>`;
-
-      if (ss.content) {
-        ss.content.split("\n\n").filter(b=>b.trim()).forEach(b => { html += renderContentBlock(b); });
-      }
-
-      if (ss.images && ss.images.length > 0) {
-        ss.images.forEach(img => {
-          html += `<img src="${img.url}" class="content-img" alt="${img.caption||""}"/>`;
-          if (img.caption) html += `<p class="content-img-caption">${img.caption}</p>`;
-        });
-      }
-
-      if (ss.videos && ss.videos.length > 0) {
-        html += `<div class="ornament"><div class="ornament-line"></div><div class="ornament-diamond"></div><div class="ornament-line"></div></div>`;
-        html += renderVideosSection(ss.videos, moduleId, subsectionId);
-      }
-
-      // Prev/next nav within subsections
-      const ssIdx = sub.subsections.indexOf(ss);
-      const prevSS = sub.subsections[ssIdx-1];
-      const nextSS = sub.subsections[ssIdx+1];
-      html += `<div class="ornament" style="margin-top:2rem;"><div class="ornament-line"></div><div class="ornament-diamond"></div><div class="ornament-line"></div></div>`;
-      html += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:1rem;">`;
-      html += prevSS
-        ? `<button class="btn btn-ghost" onclick="showSubsection('${moduleId}','${submoduleId}','${prevSS.id}')">← ${prevSS.title}</button>`
-        : `<button class="btn btn-ghost" onclick="showSubmodule('${moduleId}','${submoduleId}')">← ${sub.title}</button>`;
-      if (nextSS) {
-        html += `<button class="btn btn-primary" onclick="showSubsection('${moduleId}','${submoduleId}','${nextSS.id}')">${nextSS.title} →</button>`;
-      }
-      html += `</div>`;
-
-      document.getElementById("content-area").innerHTML = bannerHtml2 + `<div class="content-body">${html}</div>`;
-      setupVideoPlayers();
+      currentModuleId = moduleId; currentSubmoduleId = submoduleId; currentView = "subsection";
+      let body = "";
+      if (ss.content) body += `<section class="panel">${renderRich(ss.content, ss.id, 0, new Set())}</section>`;
+      (ss.images || []).forEach(img => { if (img.url) body += `<figure class="fig"><img src="${esc(img.url)}" alt=""/></figure>`; });
+      (ss.videos || []).filter(v => validYt(v.youtubeId)).forEach(v => { body += videoCard(v.title, v.youtubeId); });
+      document.getElementById("content-area").innerHTML = `<div class="page">
+        <div class="eyebrow">${esc(sub.order||"")}<span class="dot"></span>${esc(sub.title||"")}</div>
+        <h1 class="title">${esc(ss.title||"")}</h1>${ss.description?`<p class="tagline">${esc(ss.description)}</p>`:""}${body}
+        <div class="lnav"><button class="nbtn" onclick="showSubmodule('${moduleId}','${submoduleId}')">‹ ${esc(sub.title||"Back")}</button><div class="mid"></div><span></span></div></div>`;
+      topOfPage();
     };
 
-    window.showVideos = async function(moduleId) {
-      if (!moduleCache[moduleId]) await fetchModuleData(moduleId);
+    // ── Module overview ───────────────────────────────────────────────────────
+    async function showModuleIntro(moduleId) {
+      const ca = document.getElementById("content-area");
+      ca.innerHTML = `<div class="page"><div style="display:flex;justify-content:center;padding:4rem;"><div class="spinner"></div></div></div>`;
+      try { if (!moduleCache[moduleId]) await fetchModuleData(moduleId); }
+      catch(e) { ca.innerHTML = `<div class="page"><p style="color:var(--danger);">Error loading module — please refresh.<br><small>${esc(e.message)}</small></p></div>`; return; }
+      const mod = allModules.find(m => m.id === moduleId);
       const cached = moduleCache[moduleId];
-      currentSubmoduleId = "videos";
-      currentView = "videos";
+      if (!mod || !cached) { ca.innerHTML = `<div class="page"><p style="color:var(--ink3);">Module not found.</p></div>`; return; }
+      currentView = "intro";
+      try {
+        const mIdx = allModules.indexOf(mod);
+        const viewed = viewedOf(moduleId);
+        const subs = cached.submodules;
+        const done = subs.filter(s => viewed.includes(s.id)).length;
+        const pct = subs.length ? Math.round(done / subs.length * 100) : 0;
+        const nextSub = subs.find(s => !viewed.includes(s.id)) || subs[0];
+        let html = `<div class="eyebrow">Module ${mIdx+1}<span class="dot"></span>${subs.length} lesson${subs.length===1?"":"s"}</div>
+          <h1 class="title">${esc(modTitle(mod, mIdx))}</h1>
+          ${mod.description ? `<p class="tagline">${esc(mod.description)}</p>` : ""}
+          <div class="lp"><b>MODULE PROGRESS</b><div class="bar"><i style="width:${pct}%"></i></div><span>${done} of ${subs.length} lessons</span></div>`;
+        if (mod.content) html += `<section class="panel">${renderRich(mod.content, mod.id, 0, new Set())}</section>`;
+        if (subs.length) {
+          html += `<div class="sec-h">LESSONS</div>`;
+          subs.forEach(s => {
+            const v = viewed.includes(s.id);
+            html += `<div class="lcard ${v?"v":""}" onclick="showSubmodule('${moduleId}','${s.id}')"><div class="ln">${esc(s.order||"")}</div><div><div class="lt">${esc(s.title||"")}</div>${s.description?`<div class="ld">${esc(s.description)}</div>`:""}</div><div class="la">${v?"✓":"›"}</div></div>`;
+          });
+          html += `<button class="cta" onclick="showSubmodule('${moduleId}','${nextSub.id}')">${done?"CONTINUE":"START MODULE"} ›</button>`;
+        } else {
+          const vids = (cached.videos || []).filter(v => validYt(v.youtubeId));
+          if (vids.length) vids.forEach(v => { html += videoCard(v.title, v.youtubeId); });
+          else html += `<div class="panel"><p>Lessons for this module are coming soon.</p></div>`;
+        }
+        if (cached.questions.length > 0) {
+          const passed = progress[moduleId]?.status === "passed";
+          const total = mod.totalQuestions || cached.questions.length, need = mod.passingScore || 4;
+          const attempts = progress[moduleId]?.attempts || 0;
+          html += passed
+            ? `<div class="quizcard pass"><div><h3>✓ QUIZ PASSED — ${progress[moduleId].quizScore}/${total}</h3><p>Nice work. Review it any time.</p></div><button class="nbtn" onclick="showQuiz('${moduleId}')">Review Quiz</button></div>`
+            : `<div class="quizcard"><div><h3>MODULE QUIZ</h3><p>${cached.questions.length} questions · score ${need}/${total} or higher to pass${attempts?` · attempt ${attempts+1}`:""}</p></div><button class="nbtn go" onclick="showQuiz('${moduleId}')">${attempts?"Retake Quiz":"Take Quiz"} ›</button></div>`;
+        }
+        ca.innerHTML = `<div class="page">${html}</div>`;
+        topOfPage();
+      } catch(err) {
+        console.error("showModuleIntro render error:", err);
+        ca.innerHTML = `<div class="page"><p style="color:var(--danger);">Could not show this module.<br><small>${esc(err.message)}</small></p></div>`;
+      }
+    }
+
+    // ── Course home ───────────────────────────────────────────────────────────
+    window.showDashboard = function() {
+      currentModuleId = null; currentSubmoduleId = null; currentView = "dashboard";
       renderSidebar();
-      await loadSubmoduleSidebar(moduleId);
-      let html = `<h2 class="gold-text" style="margin-bottom:1.5rem;">Videos</h2>`;
-      html += renderVideosSection(cached.videos, moduleId, null);
-      document.getElementById("content-area").innerHTML = `<div class="content-body">${html}</div>`;
-      setupVideoPlayers();
+      // find where to resume
+      let resume = null;
+      for (let i = 0; i < allModules.length && !resume; i++) {
+        if (modStatus(i) === "locked") continue;
+        const m = allModules[i], subs = lessonsOf(m.id), v = viewedOf(m.id);
+        const next = subs.find(s => !v.includes(s.id));
+        if (next) resume = { mod: m, idx: i, sub: next, n: subs.indexOf(next) + 1, of: subs.length };
+        else if (progress[m.id]?.status !== "passed" && subs.length) resume = { mod: m, idx: i, quiz: true };
+      }
+      const pct = overallPct();
+      const road = allModules.map((m, i) => {
+        const st = modStatus(i);
+        const cls = st === "passed" ? "done" : (st === "locked" ? "lock" : (resume && resume.mod.id === m.id ? "cur" : ""));
+        return `<div class="rstp ${cls}" onclick="${st==="locked"?"":`selectModuleIntro('${m.id}')`}"><div class="rc">${st==="passed"?"✓":(st==="locked"?"🔒":i+1)}</div><div class="rt">${esc(modTitle(m,i))}</div></div>`;
+      }).join("");
+      const cards = allModules.map((m, i) => {
+        const st = modStatus(i), subs = lessonsOf(m.id), seen = moduleViewedCount(m.id);
+        const p = subs.length ? Math.round(seen / subs.length * 100) : 0;
+        const chip = st === "passed" ? `<span class="chip done">Completed</span>` : (st === "locked" ? `<span class="chip lock">Locked</span>` : (seen ? `<span class="chip prog">In progress · ${p}%</span>` : `<span class="chip new">Not started</span>`));
+        return `<div class="mcard ${st==="locked"?"locked":""} ${resume&&resume.mod.id===m.id?"cur":""}" onclick="${st==="locked"?"":`selectModuleIntro('${m.id}')`}"><div class="mnum">${String(i+1).padStart(2,"0")}</div>${chip}<h3>${esc(modTitle(m,i))}</h3><p>${subs.length} lesson${subs.length===1?"":"s"}</p><div class="bar"><i style="width:${st==="passed"?100:p}%"></i></div></div>`;
+      }).join("");
+      const heroHtml = resume ? `
+        <div class="hero"><div>
+          <div class="eyebrow">${resume.quiz?"Ready for your quiz":"Resume learning"}</div>
+          <h2>${resume.quiz ? esc(modTitle(resume.mod, resume.idx)) + " QUIZ" : esc(resume.sub.title||"")}</h2>
+          <div class="meta">Module ${resume.idx+1}: ${esc(modTitle(resume.mod, resume.idx))}${resume.quiz?"":` &nbsp;•&nbsp; Lesson ${resume.n} of ${resume.of}`}</div>
+          <button class="cta" onclick="${resume.quiz?`showQuiz('${resume.mod.id}')`:`showSubmodule('${resume.mod.id}','${resume.sub.id}')`}">${resume.quiz?"TAKE THE QUIZ":(overallPct()?"RESUME LESSON":"START TRAINING")} ›</button>
+        </div><div class="pc"><small>COURSE PROGRESS</small><b>${pct}%</b><div class="bar" style="width:200px"><i style="width:${pct}%"></i></div></div></div>`
+        : `<div class="hero"><div><div class="eyebrow">All done</div><h2>YOU FINISHED THE COURSE</h2><div class="meta">Great work. Your certification steps are in the last module.</div></div><div class="pc"><b>${pct}%</b></div></div>`;
+      document.getElementById("content-area").innerHTML = `<div class="page">
+        <div class="eyebrow">Belladonna Host Academy</div>
+        <h1 class="title">YOUR HOST TRAINING</h1>
+        <p class="tagline">Follow the path from first handshake to your first solo gig.</p>
+        ${heroHtml}
+        <div class="sec-h">TRAINING ROADMAP</div><div class="road">${road}</div>
+        <div class="sec-h" style="margin-top:14px">COURSE MODULES</div><div class="grid">${cards}</div></div>`;
+      topOfPage();
     };
-
-    function renderContentBlock(text) {
-      if (!text || !text.trim()) return "";
-      // Check if it's an image markdown: ![caption](url)
-      const imgMatch = text.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
-      if (imgMatch) {
-        let h = `<img src="${imgMatch[2]}" class="content-img" alt="${imgMatch[1]}"/>`;
-        if (imgMatch[1]) h += `<p class="content-img-caption">${imgMatch[1]}</p>`;
-        return h;
-      }
-      // If it looks like HTML (from rich text editor), render as HTML
-      if (text.includes("<") && text.includes(">")) {
-        return `<div class="content-block" style="font-style:normal;">${text}</div>`;
-      }
-      // Plain text — wrap in paragraph with italic style
-      return `<p class="content-block">${text.replace(/\n/g,"<br/>")}</p>`;
-    }
-
-    function renderVideosSection(videos, moduleId, submoduleId) {
-      if (!videos || videos.length === 0) return "";
-      const first = videos[0];
-      let html = `<div class="section-bar">Training Videos</div>`;
-      html += `<div class="video-shell" id="video-shell-${moduleId}">
-        <div class="video-wrap">
-          <iframe id="yt-iframe-${moduleId}" src="https://www.youtube.com/embed/${first.youtubeId}?rel=0" allowfullscreen
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
-        </div>
-        <div class="video-meta">
-          <div id="vid-title-${moduleId}" style="font-family:var(--cinzel);font-size:13px;font-weight:600;letter-spacing:.04em;">${first.title||""}</div>
-          <div id="vid-counter-${moduleId}" style="font-size:12px;color:var(--text3);font-family:var(--font);margin-top:4px;">Video 1 of ${videos.length}</div>
-          <div class="vid-pills" id="vid-pills-${moduleId}"></div>
-        </div>
-      </div>`;
-      return html;
-    }
-
-    function setupVideoPlayers() {
-      if (!currentModuleId) return;
-      const cached = moduleCache[currentModuleId];
-      if (!cached) return;
-
-      let videos = [];
-      if (currentSubmoduleId && currentSubmoduleId !== "videos") {
-        const sub = cached.submodules.find(s=>s.id===currentSubmoduleId);
-        videos = sub?.videos || [];
-      } else {
-        videos = cached.videos || [];
-      }
-
-      if (videos.length === 0) return;
-      let activeIdx = 0;
-      const watchedVideos = progress[currentModuleId]?.videosWatched || [];
-
-      function loadVideo(idx) {
-        activeIdx = idx;
-        const v = videos[idx];
-        const iframe = document.getElementById(`yt-iframe-${currentModuleId}`);
-        const title = document.getElementById(`vid-title-${currentModuleId}`);
-        const counter = document.getElementById(`vid-counter-${currentModuleId}`);
-        if (!iframe) return;
-        iframe.src = `https://www.youtube.com/embed/${v.youtubeId}?rel=0`;
-        if (title) title.textContent = v.title || "";
-        if (counter) counter.textContent = `Video ${idx+1} of ${videos.length}`;
-        renderPills();
-        setTimeout(() => {
-          if (!watchedVideos.includes(v.id)) {
-            watchedVideos.push(v.id);
-            markVideoWatched(currentUser.uid, currentModuleId, v.id);
-          }
-        }, 2500);
-      }
-
-      function renderPills() {
-        const pillsEl = document.getElementById(`vid-pills-${currentModuleId}`);
-        if (!pillsEl) return;
-        pillsEl.innerHTML = "";
-        videos.forEach((v,i) => {
-          const watched = watchedVideos.includes(v.id);
-          const btn = document.createElement("button");
-          btn.className = `vid-pill ${i===activeIdx?"current":watched?"watched":""}`;
-          btn.textContent = (watched&&i!==activeIdx?"✓ ":"")+v.title;
-          btn.onclick = () => loadVideo(i);
-          pillsEl.appendChild(btn);
-        });
-      }
-
-      loadVideo(0);
-    }
 
     // ── Quiz ──────────────────────────────────────────────────────────────────
     window.showQuiz = async function(moduleId) {
       if (!moduleCache[moduleId]) await fetchModuleData(moduleId);
       const cached = moduleCache[moduleId];
-      const mod = allModules.find(m=>m.id===moduleId);
-      currentModuleId = moduleId;
-      currentView = "quiz";
+      const mod = allModules.find(m => m.id === moduleId);
+      const mIdx = allModules.indexOf(mod);
+      currentModuleId = moduleId; currentSubmoduleId = null; currentView = "quiz";
       answers = {};
+      openModules.add(moduleId);
       renderSidebar();
-      await loadSubmoduleSidebar(moduleId);
 
       const quizPassed = progress[moduleId]?.status === "passed";
-      let html = `<h1 class="gold-text" style="margin-bottom:0.5rem;">Module Quiz</h1>`;
-      html += `<p style="margin-bottom:1.5rem;">Score ${mod?.passingScore||4}/${mod?.totalQuestions||cached.questions.length} or higher to pass.</p>`;
-
+      let html = `<div class="eyebrow">Module ${mIdx+1}: ${esc(modTitle(mod, mIdx))}</div>
+        <h1 class="title">MODULE QUIZ</h1>
+        <p class="tagline">Score ${mod?.passingScore||4}/${mod?.totalQuestions||cached.questions.length} or higher to pass.</p><div style="height:20px"></div>`;
       if (quizPassed) {
-        html += `<div class="result-box result-pass" style="margin-bottom:1.5rem;">
-          <div style="font-size:1.5rem;margin-bottom:8px;">✦</div>
-          <h2 style="font-family:var(--display);letter-spacing:.06em;color:var(--success);">Already Passed</h2>
-          <p style="color:var(--success);font-style:normal;font-family:var(--cinzel);font-size:11px;letter-spacing:.1em;margin-top:6px;">${progress[moduleId].quizScore}/${progress[moduleId].totalQuestions||cached.questions.length} correct</p>
-        </div>`;
+        html += `<div class="result-box result-pass" style="margin-bottom:1.5rem;"><div style="font-size:1.5rem;margin-bottom:8px;">✦</div><h2 style="font-family:var(--hd);font-weight:400;font-size:34px;letter-spacing:.06em;color:var(--success);">Already Passed</h2><p style="color:var(--success);font-style:normal;font-size:13px;font-weight:700;letter-spacing:.1em;margin-top:6px;">${progress[moduleId].quizScore}/${progress[moduleId].totalQuestions||cached.questions.length} correct</p></div>`;
       }
-
       html += `<div id="quiz-questions">`;
-      cached.questions.forEach((q,qi) => {
-        html += `<div style="margin-bottom:1.5rem;">
-          <p style="font-size:15px;font-weight:500;margin-bottom:12px;color:var(--text);font-family:var(--font);font-style:normal;line-height:1.5;">${qi+1}. ${q.question}</p>`;
-        (q.options||[]).forEach((opt,oi) => {
-          html += `<button class="answer-btn" id="ans-${qi}-${oi}" onclick="selectAnswer(${qi},${oi},${cached.questions.length})">
-            <span class="answer-letter">${String.fromCharCode(65+oi)}</span>${opt}
-          </button>`;
+      cached.questions.forEach((q, qi) => {
+        html += `<div class="qcard"><p class="qq"><span>${qi+1}</span>${esc(q.question)}</p>`;
+        (q.options || []).forEach((opt, oi) => {
+          html += `<button class="answer-btn" id="ans-${qi}-${oi}" onclick="selectAnswer(${qi},${oi},${cached.questions.length})"><span class="answer-letter">${String.fromCharCode(65+oi)}</span>${esc(opt)}</button>`;
         });
-        if (qi < cached.questions.length-1) html += `<hr class="divider" style="margin-top:1rem;"/>`;
         html += `</div>`;
       });
-      html += `</div>`;
-      html += `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:1rem;">
-        <span id="quiz-answered" style="font-family:var(--cinzel);font-size:10px;letter-spacing:.08em;color:var(--text3);">0 / ${cached.questions.length} answered</span>
-        <button class="btn btn-primary btn-lg" id="quiz-submit-btn" onclick="submitQuizNow('${moduleId}')" disabled>Submit Quiz</button>
-      </div>`;
-      html += `<div id="quiz-result" style="display:none;"></div>`;
-
-      document.getElementById("content-area").innerHTML = `<div class="content-body">${html}</div>`;
+      html += `</div>
+        <div class="lnav"><span id="quiz-answered" class="mid" style="display:block!important">0 / ${cached.questions.length} answered</span>
+        <button class="nbtn go" id="quiz-submit-btn" onclick="submitQuizNow('${moduleId}')" disabled>Submit Quiz</button></div>
+        <div id="quiz-result" style="display:none;margin-top:20px;"></div>`;
+      document.getElementById("content-area").innerHTML = `<div class="page">${html}</div>`;
+      topOfPage();
     };
 
     window.selectAnswer = function(qi, oi, total) {
       answers[qi] = oi;
-      // Update button styles
-      for (let i=0;i<4;i++) {
-        const btn = document.getElementById(`ans-${qi}-${i}`);
-        if (btn) btn.classList.toggle("selected", i===oi);
-      }
+      for (let i = 0; i < 6; i++) { const b = document.getElementById(`ans-${qi}-${i}`); if (b) b.classList.toggle("selected", i === oi); }
       const answered = Object.keys(answers).length;
-      const counter = document.getElementById("quiz-answered");
-      const submitBtn = document.getElementById("quiz-submit-btn");
+      const counter = document.getElementById("quiz-answered"), submitBtn = document.getElementById("quiz-submit-btn");
       if (counter) counter.textContent = `${answered} / ${total} answered`;
       if (submitBtn) submitBtn.disabled = answered < total;
     };
@@ -954,39 +843,28 @@
         progress[moduleId] = {...progress[moduleId], status: passed?"passed":"failed", quizScore:score, totalQuestions, attempts};
         renderOverallProgress();
         renderSidebar();
-        await loadSubmoduleSidebar(moduleId);
         const resultEl = document.getElementById("quiz-result");
         resultEl.style.display = "block";
         if (passed) {
           resultEl.className = "result-box result-pass";
-          resultEl.innerHTML = `<div style="font-size:1.5rem;margin-bottom:8px;">✦</div><h2 style="font-family:var(--display);font-size:2rem;letter-spacing:.06em;color:var(--success);">Passed!</h2><p style="color:var(--success);font-style:normal;font-family:var(--cinzel);font-size:11px;letter-spacing:.1em;margin-top:6px;">${score} / ${totalQuestions} correct</p><a href="dashboard.html?course=${selectedCourse}" class="btn btn-success" style="margin-top:1rem;">Back to Dashboard</a>`;
+          resultEl.innerHTML = `<div style="font-size:1.5rem;margin-bottom:8px;">✦</div><h2 style="font-family:var(--hd);font-weight:400;font-size:44px;letter-spacing:.06em;color:var(--success);">Passed!</h2><p style="color:var(--success);font-style:normal;font-size:13px;font-weight:700;letter-spacing:.1em;margin-top:6px;">${score} / ${totalQuestions} correct</p><button class="nbtn go" style="margin-top:1rem;" onclick="showDashboard()">Back to Training Home</button>`;
           showToast(`Passed! ${score}/${totalQuestions}`, "success");
         } else {
           resultEl.className = "result-box result-fail";
-          resultEl.innerHTML = `<h2 style="font-family:var(--display);font-size:2rem;letter-spacing:.06em;color:var(--danger);">Not Quite</h2><p style="color:var(--danger);font-style:normal;font-family:var(--cinzel);font-size:11px;letter-spacing:.1em;margin-top:6px;">${score} / ${totalQuestions} — try again</p><button class="btn btn-primary" style="margin-top:1rem;" onclick="showQuiz('${moduleId}')">Retake Quiz</button>`;
+          resultEl.innerHTML = `<h2 style="font-family:var(--hd);font-weight:400;font-size:44px;letter-spacing:.06em;color:var(--danger);">Not Quite</h2><p style="color:var(--danger);font-style:normal;font-size:13px;font-weight:700;letter-spacing:.1em;margin-top:6px;">${score} / ${totalQuestions} — try again</p><button class="nbtn" style="margin-top:1rem;" onclick="showQuiz('${moduleId}')">Retake Quiz</button>`;
           showToast(`${score}/${totalQuestions} — try again`, "error");
         }
+        resultEl.scrollIntoView({ behavior: "smooth", block: "center" });
       } catch(e) {
         showToast("Submission failed. Cloud Functions may not be deployed.", "error");
       } finally {
-        btn.textContent="Submit Quiz"; btn.disabled=false;
+        btn.textContent = "Submit Quiz"; btn.disabled = false;
       }
     };
 
-    // expose to window
     window.showModuleIntro = showModuleIntro;
     window.showSubmodule = showSubmodule;
 
-    // ── Sidebar toggle (desktop) ─────────────────────────────────────────────
-    window.toggleSidebar = function() {
-      const sidebar = document.getElementById("sidebar");
-      const toggle = document.getElementById("sidebar-toggle");
-      const collapsed = sidebar.classList.toggle("collapsed");
-      toggle.classList.toggle("collapsed", collapsed);
-      toggle.textContent = collapsed ? "▶" : "◀";
-    };
-
-    // ── Mobile sidebar ────────────────────────────────────────────────────────
     window.openMobileSidebar = function() {
       document.getElementById("sidebar").classList.add("mobile-open");
       document.getElementById("mobile-overlay").classList.add("visible");
@@ -997,25 +875,17 @@
       document.getElementById("mobile-overlay").classList.remove("visible");
       document.body.style.overflow = "";
     };
-    // Note: selectModuleIntro already calls closeMobileSidebar inline
 
-    // ── Mark module complete (for content-only modules with no quiz) ───────────
     window.markModuleComplete = async function(moduleId) {
       try {
-        const progressKey = selectedCourse === "academy" ? moduleId : selectedCourse+"_"+moduleId;
-        await setDoc(doc(db,"users",currentUser.uid,"progress",progressKey),
-          {status:"passed", quizScore:1, totalQuestions:1, attempts:1, completedAt:serverTimestamp()},
-          {merge:true});
+        await setDoc(doc(db,"users",currentUser.uid,"progress",progKey(moduleId)),
+          {status:"passed", quizScore:1, totalQuestions:1, attempts:1, completedAt:serverTimestamp()}, {merge:true});
         if (!progress[moduleId]) progress[moduleId] = {};
         progress[moduleId].status = "passed";
-        renderOverallProgress();
-        renderSidebar();
+        renderOverallProgress(); renderSidebar();
         showToast("Module marked complete! Next module unlocked.", "success");
-        // Reload the module intro to reflect new state
         await showModuleIntro(moduleId);
-      } catch(e) {
-        showToast("Error saving progress: "+e.message, "error");
-      }
+      } catch(e) { showToast("Error saving progress: "+e.message, "error"); }
     };
   </script>
 </body>
