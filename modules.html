@@ -510,16 +510,29 @@
     }
 
     // ── Rich text (plain-text markup the admin can type; raw HTML still works) ──
+    let RT = [];
+    // The admin text box saves what you type as HTML (<div> per line). Turn that back into plain lines
+    // so the markup (#, 1., -, >) works, keeping bold/italic/underline/size formatting.
+    function fromEditorHtml(h) {
+      RT = [];
+      let s = h.replace(/<(?:\/?(?:b|strong|i|em|u|s|strike|del|span|font|a))\b[^>]*>/gi, m => { RT.push(m); return "\u0001" + (RT.length-1) + "\u0001"; });
+      s = s.replace(/<\/(div|p)>\s*<(div|p)\b[^>]*>/gi, "\n").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(div|p)>/gi, "\n").replace(/<(div|p)\b[^>]*>/gi, "\n").replace(/<[^>]+>/g, "");
+      s = s.replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
+      return s.replace(/^\n+/, "");
+    }
     function inline(s) {
       const keep = [];
       let t = esc(s)
         .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
         .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, (m, label, url) => { keep.push(`<a href="${url}" target="_blank" rel="noopener">${label}</a>`); return `\u0000${keep.length-1}\u0000`; })
         .replace(/(https?:\/\/[^\s<)]+[^\s<).,;:!?])/g, (m, url) => { keep.push(`<a href="${url}" target="_blank" rel="noopener">${url}</a>`); return `\u0000${keep.length-1}\u0000`; });
-      return t.replace(/\u0000(\d+)\u0000/g, (m, n) => keep[+n]);
+      return t.replace(/\u0000(\d+)\u0000/g, (m, n) => keep[+n]).replace(/\u0001(\d+)\u0001/g, (m, n) => RT[+n] || "");
     }
     function renderRich(text, subId, bi, checked) {
-      if (/<[a-z][\s\S]*>/i.test(text)) return `<div class="rt-html">${text}</div>`;
+      if (/<[a-z][\s\S]*>/i.test(text)) {
+        if (/<(h[1-6]|ul|ol|li|table|img|iframe)\b/i.test(text)) return `<div class="rt-html">${text}</div>`;
+        text = fromEditorHtml(text);
+      } else RT = [];
       const lines = text.replace(/\r/g, "").split("\n");
       let out = "", i = 0;
       while (i < lines.length) {
@@ -657,8 +670,8 @@
       });
       flush();
       if (!(sub.blocks||[]).length && sub.content) body += `<section class="panel">${renderRich(sub.content, sub.id, 0, checked)}</section>`;
-      (sub.images || []).forEach(img => { if (img.url) body += `<figure class="fig"><img src="${esc(img.url)}" alt="${esc(img.caption||"")}"/>${img.caption?`<figcaption>${esc(img.caption)}</figcaption>`:""}</figure>`; });
-      const legacyVids = (sub.videos || []).filter(v => validYt(v.youtubeId));
+      if (!(sub.blocks||[]).length) (sub.images || []).forEach(img => { if (img.url) body += `<figure class="fig"><img src="${esc(img.url)}" alt="${esc(img.caption||"")}"/>${img.caption?`<figcaption>${esc(img.caption)}</figcaption>`:""}</figure>`; });
+      const legacyVids = (sub.blocks||[]).length ? [] : (sub.videos || []).filter(v => validYt(v.youtubeId));
       legacyVids.forEach(v => { body += videoCard(v.title, v.youtubeId); });
       (sub.subsections || []).forEach(ss => { body += `<section class="panel" style="cursor:pointer" onclick="showSubsection('${moduleId}','${sub.id}','${ss.id}')"><h3 class="rt-h">${esc(ss.order||"")} ${esc(ss.title||"")}</h3></section>`; });
 
