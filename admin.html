@@ -1893,7 +1893,18 @@
           });
           scaleWrap.appendChild(scaleLabel); scaleWrap.appendChild(scaleSlider);
 
-          div.appendChild(urlIn); div.appendChild(capIn); div.appendChild(scaleWrap);
+          const alignWrap = document.createElement("div");
+          alignWrap.style.cssText="display:flex;align-items:center;gap:10px;margin-top:4px;";
+          const alignLabel = document.createElement("label");
+          alignLabel.style.cssText="font-family:var(--cinzel);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);white-space:nowrap;min-width:80px;";
+          alignLabel.textContent="Position";
+          const alignSel = document.createElement("select");
+          alignSel.className="input-std";
+          [["full","Full width, on its own"],["right","Right of the next text block"],["left","Left of the next text block"]].forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;if((block.align||"full")===v)o.selected=true;alignSel.appendChild(o);});
+          alignSel.addEventListener("mousedown", e => { div.draggable = false; });
+          alignSel.addEventListener("change",()=>{ blocks[bi].align=alignSel.value; markUnsaved(); });
+          alignWrap.appendChild(alignLabel); alignWrap.appendChild(alignSel);
+          div.appendChild(urlIn); div.appendChild(capIn); div.appendChild(scaleWrap); div.appendChild(alignWrap);
           if(block.url){
             const prev=document.createElement("div");prev.className="img-preview";
             prev.innerHTML=`<img src="${block.url}" style="width:${block.scale||100}%;border-radius:var(--radius);border:1px solid var(--border);display:block;"/>`;
@@ -2042,7 +2053,7 @@
         // Store blocks as JSON — preserves all content including newlines within blocks
         const cleanBlocks = blocks.map(b => {
           if (b.type==="text")  return {type:"text",  text:b.text||""};
-          if (b.type==="image") return {type:"image", url:b.url||"", caption:b.caption||"", scale:b.scale||100};
+          if (b.type==="image") return {type:"image", url:b.url||"", caption:b.caption||"", scale:b.scale||100, align:b.align||"full"};
           if (b.type==="video") return {type:"video", title:b.title||"", youtubeId:b.youtubeId||""};
           return null;
         }).filter(Boolean);
