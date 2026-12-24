@@ -139,6 +139,11 @@
     .dd .dont li::before{content:'✕';position:absolute;left:0;color:#e47b7b;font-weight:700;}
 
     /* media */
+    .panel.side{display:flex;gap:24px;align-items:flex-start;}
+    .panel.side.sl{flex-direction:row-reverse;}
+    .sidetext{flex:1;min-width:0;}
+    .sidefig .fig{margin:0;}
+    @media(max-width:760px){.panel.side,.panel.side.sl{flex-direction:column;}.sidefig{flex:none!important;width:100%;max-width:320px;margin:0 auto;}}
     .fig{margin:0 0 18px;}
     .fig img{width:100%;max-width:100%;border-radius:16px;border:1px solid var(--line2);display:block;}
     .fig figcaption{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);text-align:center;margin-top:8px;font-weight:600;}
@@ -629,11 +634,25 @@
       const sIdx = subs.indexOf(sub);
       const checked = new Set(progress[moduleId]?.checkedSteps || []);
 
-      let body = "", textBuf = "";
-      const flush = () => { if (textBuf) { body += `<section class="panel">${textBuf}</section>`; textBuf = ""; } };
-      (sub.blocks || []).forEach((b, bi) => {
+      let body = "", textBuf = "", sideImg = null;
+      const figHtml = b => { const w = (b.scale && b.scale < 100) ? b.scale + "%" : "100%"; return `<figure class="fig"><img src="${esc(b.url)}" style="width:${w};margin:0 auto;" alt="${esc(b.caption||"")}"/>${b.caption?`<figcaption>${esc(b.caption)}</figcaption>`:""}</figure>`; };
+      const sideHtml = b => `<div class="sidefig" style="flex:0 0 ${Math.min(Math.max(b.scale||40,20),60)}%;">${figHtml({...b,scale:100})}</div>`;
+      const flush = () => {
+        if (textBuf) {
+          if (sideImg) body += `<section class="panel side ${sideImg.align==="left"?"sl":"sr"}"><div class="sidetext">${textBuf}</div>${sideHtml(sideImg)}</section>`;
+          else body += `<section class="panel">${textBuf}</section>`;
+          textBuf = ""; sideImg = null;
+        } else if (sideImg) { body += figHtml(sideImg); sideImg = null; }
+      };
+      const blocksArr = sub.blocks || [];
+      blocksArr.forEach((b, bi) => {
         if (b.type === "text" && b.text && b.text.trim()) textBuf += renderRich(b.text, sub.id, bi, checked);
-        else if (b.type === "image" && b.url) { flush(); const w = (b.scale && b.scale < 100) ? b.scale + "%" : "100%"; body += `<figure class="fig"><img src="${esc(b.url)}" style="width:${w};margin:0 auto;" alt="${esc(b.caption||"")}"/>${b.caption?`<figcaption>${esc(b.caption)}</figcaption>`:""}</figure>`; }
+        else if (b.type === "image" && b.url && (b.align === "left" || b.align === "right")) {
+          // sits beside the next text block (or the one before it if there is no next one)
+          if (textBuf && !blocksArr.slice(bi+1).some(x => x.type==="text" && x.text && x.text.trim())) { sideImg = b; flush(); }
+          else { flush(); sideImg = b; }
+        }
+        else if (b.type === "image" && b.url) { flush(); body += figHtml(b); }
         else if (b.type === "video" && validYt(b.youtubeId)) { flush(); body += videoCard(b.title, b.youtubeId); }
       });
       flush();
@@ -837,8 +856,23 @@
       btn.textContent = "Submitting..."; btn.disabled = true;
       try {
         const answerArray = cached.questions.map((q,i) => answers[i] ?? -1);
-        const res = await submitQuizFn({moduleId, answers: answerArray});
-        const {score, totalQuestions, passed, attempts} = res.data;
+        let result;
+        try {
+          result = (await submitQuizFn({moduleId, answers: answerArray})).data;
+        } catch(fnErr) {
+          // Backup grading if the cloud function is unavailable: grade here and save straight to Firebase
+          const qs = cached.questions;
+          const sc = qs.reduce((n,q,i) => n + (answerArray[i] === q.correctIndex ? 1 : 0), 0);
+          const mod = allModules.find(m => m.id === moduleId) || {};
+          const need = mod.passingScore || 4;
+          const prev = progress[moduleId] || {};
+          const att = (prev.attempts || 0) + 1;
+          const ok = sc >= need || prev.status === "passed";
+          await setDoc(doc(db,"users",currentUser.uid,"progress",progKey(moduleId)),
+            {status: ok?"passed":"failed", quizScore: sc, totalQuestions: qs.length, attempts: att, lastAttemptAt: serverTimestamp()}, {merge:true});
+          result = {score: sc, totalQuestions: qs.length, passed: sc >= need, attempts: att};
+        }
+        const {score, totalQuestions, passed, attempts} = result;
         if (!progress[moduleId]) progress[moduleId] = {};
         progress[moduleId] = {...progress[moduleId], status: passed?"passed":"failed", quizScore:score, totalQuestions, attempts};
         renderOverallProgress();
@@ -856,7 +890,7 @@
         }
         resultEl.scrollIntoView({ behavior: "smooth", block: "center" });
       } catch(e) {
-        showToast("Submission failed. Cloud Functions may not be deployed.", "error");
+        showToast("Could not save your quiz. Check your connection and press Submit again. Your answers are still here.", "error");
       } finally {
         btn.textContent = "Submit Quiz"; btn.disabled = false;
       }
@@ -887,6 +921,19 @@
         await showModuleIntro(moduleId);
       } catch(e) { showToast("Error saving progress: "+e.message, "error"); }
     };
+
+    // Fullscreen toggle
+    (function(){
+      const b = document.createElement("button");
+      b.id = "fs-btn"; b.type = "button"; b.title = "Fullscreen"; b.textContent = "⛶";
+      b.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:60;width:44px;height:44px;border-radius:50%;border:1px solid #c9a84c;background:#0d0d0d;color:#e0c068;font-size:20px;cursor:pointer;";
+      b.onclick = () => {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen).call(document.documentElement);
+      };
+      document.addEventListener("fullscreenchange", () => { b.textContent = document.fullscreenElement ? "✕" : "⛶"; b.title = document.fullscreenElement ? "Exit fullscreen" : "Fullscreen"; });
+      if (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) document.body.appendChild(b);
+    })();
   </script>
 </body>
 </html>
