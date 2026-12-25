@@ -1846,6 +1846,12 @@
           editor.contentEditable = "true";
           editor.innerHTML = block.text || "";
           editor.style.cssText = "width:100%;box-sizing:border-box;background:var(--surface);border:1px solid var(--gold-border);border-radius:0 0 var(--radius) var(--radius);padding:10px 14px;color:var(--text);font-family:var(--font);font-size:14px;min-height:120px;line-height:1.7;outline:none;overflow:auto;white-space:pre-wrap;cursor:text;user-select:text;-webkit-user-select:text;";
+          // Pasting keeps the words only: no fonts, colours or sizes come along
+          editor.addEventListener("paste", e => {
+            e.preventDefault();
+            const txt = (e.clipboardData || window.clipboardData).getData("text/plain").replace(/\r\n?/g, "\n");
+            document.execCommand("insertText", false, txt);
+          });
           editor.addEventListener("input", () => { blocks[bi].text = editor.innerHTML; });
           editor.addEventListener("focus", () => { editor.style.borderColor = "var(--gold)"; toolbar.style.borderColor = "var(--gold)"; });
           editor.addEventListener("blur",  () => { editor.style.borderColor = "var(--gold-border)"; toolbar.style.borderColor = "var(--border)"; });
