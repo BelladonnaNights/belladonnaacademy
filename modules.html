@@ -550,7 +550,8 @@
       if (n === "a") { const h = m.match(/href=["']?(https?:[^"'\s>]+)/i); return h ? `<a href="${h[1]}" target="_blank" rel="noopener">` : "<a>"; }
       let st = "";
       const style = (m.match(/style=["']([^"']*)["']/i) || [])[1] || "";
-      const fs = style.match(/font-size:\s*([\d.]+(?:px|em|rem|pt|%))/i); if (fs) st += `font-size:${fs[1]};`;
+      const kw = style.match(/font-size:\s*(xx-small|x-small|small|large|x-large|xx-large|xxx-large)\b/i); if (kw) st += `font-size:${kw[1]};`;
+      // font sizes pasted from Google Docs / Word are ignored (they made some titles tiny); the A+ / A− buttons use <font size>
       if (/font-weight:\s*(bold|[6-9]00)/i.test(style)) st += "font-weight:700;";
       if (/font-style:\s*italic/i.test(style)) st += "font-style:italic;";
       if (/text-decoration[^;]*underline/i.test(style)) st += "text-decoration:underline;";
